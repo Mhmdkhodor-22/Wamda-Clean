@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +33,21 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
 import com.aistudio.wamdasocial.krmqvx.core.theme.ElectricViolet
 import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
 import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
+import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
+import kotlinx.coroutines.delay
 
 @Composable
-fun SplashScreen() {
+fun SplashScreen(
+    authViewModel: AuthViewModel,
+    onNavigate: (loggedIn: Boolean) -> Unit
+) {
+    val authState by authViewModel.uiState.collectAsState()
+    LaunchedEffect(authState.isAuthChecked) {
+        if (authState.isAuthChecked) {
+            delay(com.aistudio.wamdasocial.krmqvx.core.utils.Constants.SPLASH_DELAY_MS)
+            onNavigate(authState.currentUser != null)
+        }
+    }
     val pulse = rememberInfiniteTransition(label = "wamdaPulse")
     val glowScale by pulse.animateFloat(
         initialValue = 0.92f,
@@ -82,7 +96,16 @@ fun SplashScreen() {
                         .size(96.dp)
                         .scale(glowScale)
                         .blur(18.dp)
-                        .background(AmberGold.copy(alpha = 0.36f), CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    AmberGold.copy(alpha = 0.58f),
+                                    AmberGold.copy(alpha = 0.22f),
+                                    Color.Transparent
+                                )
+                            ),
+                            CircleShape
+                        )
                 )
                 Box(
                     modifier = Modifier
@@ -97,7 +120,7 @@ fun SplashScreen() {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "و",
+                        text = "W",
                         color = Obsidian,
                         fontSize = 44.sp,
                         fontWeight = FontWeight.Bold

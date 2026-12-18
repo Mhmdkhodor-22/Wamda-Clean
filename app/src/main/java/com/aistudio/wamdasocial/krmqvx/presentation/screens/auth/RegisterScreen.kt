@@ -1,0 +1,224 @@
+package com.aistudio.wamdasocial.krmqvx.presentation.screens.auth
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AlternateEmail
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aistudio.wamdasocial.krmqvx.core.components.GlassCard
+import com.aistudio.wamdasocial.krmqvx.core.components.WamdaGradientButton
+import com.aistudio.wamdasocial.krmqvx.core.components.WamdaTextField
+import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
+import com.aistudio.wamdasocial.krmqvx.core.theme.MutedSlate
+import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
+import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
+
+@Composable
+fun RegisterScreen(
+    viewModel: AuthViewModel,
+    onRegisterSuccess: () -> Unit,
+    onNavigateToLogin: () -> Unit
+) {
+    val state by viewModel.uiState.collectAsState()
+    var fullName by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+
+    val usernameError = when {
+        username.isBlank() -> null
+        username.length < 3 -> "الاسم يجب أن يتكون من 3 أحرف على الأقل"
+        !username.matches(Regex("^[a-z0-9._]+$")) -> "استخدم الأحرف الإنجليزية والأرقام والنقاط فقط"
+        else -> null
+    }
+    val emailError = when {
+        email.isBlank() -> null
+        !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "صيغة البريد الإلكتروني غير صحيحة"
+        else -> null
+    }
+    val passwordError = when {
+        password.isBlank() -> null
+        password.length < 6 -> "كلمة المرور قصيرة؛ 6 أحرف على الأقل"
+        else -> null
+    }
+    val confirmError = when {
+        confirmPassword.isBlank() -> null
+        confirmPassword != password -> "كلمتا المرور غير متطابقتين"
+        else -> null
+    }
+    val formValid = fullName.trim().isNotEmpty() &&
+        username.length >= 3 &&
+        usernameError == null &&
+        emailError == null &&
+        email.isNotEmpty() &&
+        passwordError == null &&
+        password.isNotEmpty() &&
+        confirmError == null &&
+        confirmPassword.isNotEmpty()
+
+    LaunchedEffect(state.currentUser) {
+        if (state.currentUser != null && state.isAuthChecked && formValid) {
+            onRegisterSuccess()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Obsidian)
+            .systemBarsPadding()
+            .imePadding()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "إنشاء حساب",
+                color = OffWhite,
+                fontSize = 28.sp,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+            Text(
+                text = "ابدأ رحلتك في ومضة",
+                color = MutedSlate,
+                modifier = Modifier.padding(bottom = 18.dp)
+            )
+
+            GlassCard(modifier = Modifier.fillMaxWidth(), radius = 24.dp) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    WamdaTextField(
+                        value = fullName,
+                        onValueChange = {
+                            fullName = it
+                            viewModel.clearMessages()
+                        },
+                        label = "الاسم الكامل",
+                        leadingIcon = Icons.Default.AccountCircle
+                    )
+                    WamdaTextField(
+                        value = username,
+                        onValueChange = {
+                            username = it.lowercase().replace(" ", "")
+                            viewModel.clearMessages()
+                        },
+                        label = "اسم المستخدم الفريد",
+                        leadingIcon = Icons.Default.AlternateEmail,
+                        supportingText = usernameError ?: if (username.isNotEmpty()) "اسم المستخدم متاح الشكل" else null,
+                        isError = usernameError != null
+                    )
+                    WamdaTextField(
+                        value = email,
+                        onValueChange = {
+                            email = it.trim()
+                            viewModel.clearMessages()
+                        },
+                        label = "البريد الإلكتروني",
+                        leadingIcon = Icons.Default.Email,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        supportingText = emailError,
+                        isError = emailError != null
+                    )
+                    WamdaTextField(
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            viewModel.clearMessages()
+                        },
+                        label = "كلمة المرور",
+                        leadingIcon = Icons.Default.Lock,
+                        isPassword = true,
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        supportingText = passwordError,
+                        isError = passwordError != null,
+                        trailingIcon = {
+                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                Icon(
+                                    imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = null,
+                                    tint = AmberGold
+                                )
+                            }
+                        }
+                    )
+                    WamdaTextField(
+                        value = confirmPassword,
+                        onValueChange = {
+                            confirmPassword = it
+                            viewModel.clearMessages()
+                        },
+                        label = "تأكيد كلمة المرور",
+                        leadingIcon = Icons.Default.Lock,
+                        isPassword = true,
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        supportingText = confirmError,
+                        isError = confirmError != null
+                    )
+
+                    if (state.errorMessage != null) {
+                        Text(state.errorMessage!!, color = Color(0xFFFF8A8A))
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    WamdaGradientButton(
+                        text = if (state.isLoading) "جارٍ إنشاء الحساب..." else "إنشاء حساب",
+                        enabled = formValid && !state.isLoading,
+                        onClick = {
+                            viewModel.register(fullName, username, email, password)
+                        }
+                    )
+                    TextButton(
+                        onClick = onNavigateToLogin,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Text("لديك حساب بالفعل؟ تسجيل الدخول", color = OffWhite)
+                    }
+                }
+            }
+        }
+    }
+}

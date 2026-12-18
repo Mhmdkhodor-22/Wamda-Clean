@@ -2,10 +2,17 @@ package com.aistudio.wamdasocial.krmqvx.domain.repository
 
 import com.aistudio.wamdasocial.krmqvx.core.utils.Resource
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
+import kotlinx.coroutines.flow.Flow
 
 interface AuthRepository {
-    val currentUserId: String?
-    suspend fun signIn(email: String, password: String): Resource<User>
-    suspend fun signUp(email: String, password: String, displayName: String): Resource<User>
-    suspend fun signOut()
+    fun loginWithEmail(email: String, password: String): Flow<Resource<User>>
+    fun registerUser(
+        fullName: String,
+        username: String,
+        email: String,
+        password: String
+    ): Flow<Resource<User>>
+    fun resetPassword(email: String): Flow<Resource<Unit>>
+    fun getCurrentUser(): Flow<User?>
+    suspend fun logout()
 }
