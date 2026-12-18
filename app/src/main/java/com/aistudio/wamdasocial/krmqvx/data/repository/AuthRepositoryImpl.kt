@@ -16,13 +16,12 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 import java.net.UnknownHostException
 
-class AuthRepositoryImpl(
-    private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance(),
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
-) : AuthRepository {
+class AuthRepositoryImpl : AuthRepository {
     override fun loginWithEmail(email: String, password: String): Flow<Resource<User>> = flow {
         emit(Resource.Loading)
         try {
+            val firebaseAuth = getFirebaseAuth()
+                ?: throw IllegalStateException("Firebase Auth غير جاهز")
             val credential = firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await()
             val uid = credential.user?.uid
                 ?: throw IllegalStateException("تعذر تحديد حساب المستخدم")
@@ -41,6 +40,10 @@ class AuthRepositoryImpl(
         emit(Resource.Loading)
         val normalizedUsername = username.trim().lowercase()
         try {
+            val firebaseAuth = getFirebaseAuth()
+                ?: throw IllegalStateException("Firebase Auth غير جاهز")
+            val firestore = getFirestore()
+                ?: throw IllegalStateException("Firebase Firestore غير جاهز")
             val existing = firestore.collection("users")
                 .whereEqualTo("username", normalizedUsername)
                 .limit(1)
@@ -86,6 +89,8 @@ class AuthRepositoryImpl(
     override fun resetPassword(email: String): Flow<Resource<Unit>> = flow {
         emit(Resource.Loading)
         try {
+            val firebaseAuth = getFirebaseAuth()
+                ?: throw IllegalStateException("Firebase Auth غير جاهز")
             firebaseAuth.sendPasswordResetEmail(email.trim()).await()
             emit(Resource.Success(Unit))
         } catch (error: Exception) {
@@ -94,33 +99,64 @@ class AuthRepositoryImpl(
     }
 
     override fun getCurrentUser(): Flow<User?> = callbackFlow {
-        val authListener = FirebaseAuth.AuthStateListener { auth ->
-            val uid = auth.currentUser?.uid
-            if (uid == null) {
+        try {
+            val firebaseAuth = getFirebaseAuth()
+            val firestore = getFirestore()
+            if (firebaseAuth == null || firestore == null) {
                 trySend(null)
-            } else {
-                firestore.collection("users").document(uid).get()
-                    .addOnSuccessListener { snapshot ->
-                        val user = snapshot.toObject(User::class.java)
-                            ?: User(id = uid)
-                        trySend(user)
-                    }
-                    .addOnFailureListener {
+                close()
+                return@callbackFlow
+            }
+
+            val authListener = FirebaseAuth.AuthStateListener { auth ->
+                val uid = auth.currentUser?.uid
+                if (uid == null) {
+                    trySend(null)
+                } else {
+                    try {
+                        firestore.collection("users").document(uid).get()
+                            .addOnSuccessListener { snapshot ->
+                                val user = snapshot.toObject(User::class.java)
+                                    ?: User(id = uid)
+                                trySend(user)
+                            }
+                            .addOnFailureListener {
+                                trySend(User(id = uid))
+                            }
+                    } catch (_: Exception) {
                         trySend(User(id = uid))
                     }
+                }
             }
+            firebaseAuth.addAuthStateListener(authListener)
+            awaitClose { firebaseAuth.removeAuthStateListener(authListener) }
+        } catch (error: Exception) {
+            trySend(null)
+            close(error)
         }
-        firebaseAuth.addAuthStateListener(authListener)
-        awaitClose { firebaseAuth.removeAuthStateListener(authListener) }
     }
 
     override suspend fun logout() {
-        firebaseAuth.signOut()
+        getFirebaseAuth()?.signOut()
     }
 
     private suspend fun fetchUser(uid: String): User {
+        val firestore = getFirestore()
+            ?: throw IllegalStateException("Firebase Firestore غير جاهز")
         val snapshot = firestore.collection("users").document(uid).get().await()
         return snapshot.toObject(User::class.java) ?: User(id = uid)
+    }
+
+    private fun getFirebaseAuth(): FirebaseAuth? = try {
+        FirebaseAuth.getInstance()
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun getFirestore(): FirebaseFirestore? = try {
+        FirebaseFirestore.getInstance()
+    } catch (_: Exception) {
+        null
     }
 
     private fun mapAuthError(error: Exception): String = when (error) {

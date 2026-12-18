@@ -28,11 +28,21 @@ class AuthViewModel(
 
     init {
         viewModelScope.launch {
-            repository.getCurrentUser().collect { user ->
+            try {
+                repository.getCurrentUser().collect { user ->
+                    _uiState.update {
+                        it.copy(
+                            currentUser = user,
+                            isAuthChecked = true
+                        )
+                    }
+                }
+            } catch (error: Exception) {
                 _uiState.update {
                     it.copy(
-                        currentUser = user,
-                        isAuthChecked = true
+                        currentUser = null,
+                        isAuthChecked = true,
+                        errorMessage = "تعذر التحقق من جلسة تسجيل الدخول"
                     )
                 }
             }

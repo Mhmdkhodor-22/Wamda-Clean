@@ -44,8 +44,12 @@ fun SplashScreen(
     val authState by authViewModel.uiState.collectAsState()
     LaunchedEffect(authState.isAuthChecked) {
         if (authState.isAuthChecked) {
-            delay(com.aistudio.wamdasocial.krmqvx.core.utils.Constants.SPLASH_DELAY_MS)
-            onNavigate(authState.currentUser != null)
+            try {
+                delay(com.aistudio.wamdasocial.krmqvx.core.utils.Constants.SPLASH_DELAY_MS)
+                onNavigate(authState.currentUser != null)
+            } catch (_: Exception) {
+                onNavigate(false)
+            }
         }
     }
     val pulse = rememberInfiniteTransition(label = "wamdaPulse")
