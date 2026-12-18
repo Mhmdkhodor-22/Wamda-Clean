@@ -15,5 +15,6 @@ interface AuthRepository {
     fun resetPassword(email: String): Flow<Resource<Unit>>
     fun getCurrentUser(): Flow<User?>
     suspend fun updateProfileImage(imageBytes: ByteArray): Resource<User>
+    suspend fun updateProfile(displayName: String, username: String, bio: String): Resource<User>
     suspend fun logout()
 }

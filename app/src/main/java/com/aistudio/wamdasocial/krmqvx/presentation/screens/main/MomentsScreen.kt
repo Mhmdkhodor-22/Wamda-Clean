@@ -60,6 +60,7 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
 import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
+import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
 import com.aistudio.wamdasocial.krmqvx.core.util.MediaCompressor
 import com.aistudio.wamdasocial.krmqvx.domain.model.Story
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
@@ -311,17 +312,46 @@ fun CreateStoryScreen(
             androidx.compose.foundation.Image(cameraBitmap!!.asImageBitmap(), null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("اختر لحظة جديدة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconButton(onClick = { gallery.launch("image/*") }) {
-                        Surface(modifier = Modifier.size(64.dp), shape = CircleShape, color = PureWhite) {
-                            Icon(Icons.Default.Add, null, tint = RoyalIndigo, modifier = Modifier.padding(18.dp))
+                Text("اختر لحظة جديدة", color = PureWhite, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Spacer(modifier = Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        onClick = { gallery.launch("image/*") },
+                        modifier = Modifier.weight(1f).height(150.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        color = PureWhite
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Surface(modifier = Modifier.size(58.dp), shape = CircleShape, color = Color(0xFFEEF2FF)) {
+                                Icon(Icons.Default.Add, null, tint = RoyalIndigo, modifier = Modifier.padding(16.dp))
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text("اختيار من المعرض", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
                         }
                     }
-                    IconButton(onClick = { camera.launch(null) }) {
-                        Surface(modifier = Modifier.size(64.dp), shape = CircleShape, color = SunsetCoralAmber) {
-                            Icon(Icons.Default.CameraAlt, null, tint = PureWhite, modifier = Modifier.padding(18.dp))
+                    Surface(
+                        onClick = { camera.launch(null) },
+                        modifier = Modifier.weight(1f).height(150.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        color = SunsetCoralAmber
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Surface(modifier = Modifier.size(58.dp), shape = CircleShape, color = Color(0x33FFFFFF)) {
+                                Icon(Icons.Default.CameraAlt, null, tint = PureWhite, modifier = Modifier.padding(16.dp))
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text("التقاط بالكاميرا", color = PureWhite, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

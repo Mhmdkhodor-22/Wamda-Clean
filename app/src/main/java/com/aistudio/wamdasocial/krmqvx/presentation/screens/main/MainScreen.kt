@@ -29,6 +29,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Person
@@ -36,7 +46,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,13 +83,15 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
 import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import com.aistudio.wamdasocial.krmqvx.core.theme.IndigoContainer
 import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
 import com.aistudio.wamdasocial.krmqvx.core.util.MediaCompressor
 import com.aistudio.wamdasocial.krmqvx.domain.model.Post
+import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
 import kotlinx.coroutines.launch
 
-private enum class MainTab { HOME, REELS, CREATE, PROFILE }
+private enum class MainTab { HOME, EXPLORE, CREATE, REELS, PROFILE }
 
 @Composable
 fun MainScreen(
@@ -92,10 +106,14 @@ fun MainScreen(
     val user = authState.currentUser
     var selectedTab by remember { mutableIntStateOf(MainTab.HOME.ordinal) }
     var showCreatePost by remember { mutableStateOf(false) }
+    var createPostInitialIsReel by remember { mutableStateOf(false) }
     var selectedPost by remember { mutableStateOf<Post?>(null) }
     var openStories by remember { mutableStateOf<List<com.aistudio.wamdasocial.krmqvx.domain.model.Story>?>(null) }
     var initialStoryIndex by remember { mutableIntStateOf(0) }
     var showCreateStory by remember { mutableStateOf(false) }
+    var showInbox by remember { mutableStateOf(false) }
+    var selectedUserId by remember { mutableStateOf<String?>(null) }
+    var selectedChatUser by remember { mutableStateOf<User?>(null) }
     val context = LocalContext.current
     val storyState by storyViewModel.uiState.collectAsState()
 
@@ -126,7 +144,7 @@ fun MainScreen(
                 Text("ومضة", color = DeepCharcoalSlate, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = {
-                    Toast.makeText(context, "الرسائل قريبًا", Toast.LENGTH_SHORT).show()
+                    showInbox = true
                 }) {
                     Icon(Icons.Default.MailOutline, contentDescription = "الرسائل", tint = DeepCharcoalSlate)
                 }
@@ -145,18 +163,31 @@ fun MainScreen(
                             openStories = stories
                             initialStoryIndex = index
                         },
-                        onComments = { selectedPost = it }
+                        onComments = { selectedPost = it },
+                        onOpenProfile = { selectedUserId = it }
                     )
                     MainTab.REELS.ordinal -> ReelsScreen(
                         postViewModel = postViewModel,
                         reels = postState.posts,
                         currentUserId = user?.id.orEmpty(),
+                        onComments = { selectedPost = it },
+                        onCreateReel = {
+                            createPostInitialIsReel = true
+                            showCreatePost = true
+                        }
+                    )
+                    MainTab.EXPLORE.ordinal -> ExploreScreen(
+                        posts = postState.posts,
+                        currentUserId = user?.id.orEmpty(),
+                        postViewModel = postViewModel,
+                        onOpenProfile = { selectedUserId = it },
                         onComments = { selectedPost = it }
                     )
                     MainTab.PROFILE.ordinal -> ProfileTab(
                         authViewModel = authViewModel,
                         profileViewModel = profileViewModel,
                         onLogout = onLogout,
+                        posts = postState.posts,
                         postCount = postState.posts.count { it.authorId == user?.id }
                     )
                     MainTab.CREATE.ordinal -> {
@@ -175,13 +206,22 @@ fun MainScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             onTabSelected = { tab ->
                 if (tab == MainTab.CREATE.ordinal) {
+                    createPostInitialIsReel = false
                     showCreatePost = true
                 } else selectedTab = tab
             }
         )
 
         if (showCreatePost && user != null) {
-            CreatePostScreen(postViewModel = postViewModel, user = user, onDismiss = { showCreatePost = false })
+            CreatePostScreen(
+                postViewModel = postViewModel,
+                user = user,
+                initialIsReel = createPostInitialIsReel,
+                onDismiss = {
+                    showCreatePost = false
+                    createPostInitialIsReel = false
+                }
+            )
         }
         if (showCreateStory && user != null) {
             CreateStoryScreen(
@@ -204,6 +244,29 @@ fun MainScreen(
                 selectedPost = null
             }
         }
+        if (showInbox && user != null) {
+            InboxScreen(
+                currentUser = user,
+                onClose = { showInbox = false },
+                onOpenChat = { chatUser -> selectedChatUser = chatUser }
+            )
+        }
+        if (selectedChatUser != null && user != null) {
+            ChatScreen(
+                currentUser = user,
+                otherUser = selectedChatUser!!,
+                onClose = { selectedChatUser = null }
+            )
+        }
+        if (selectedUserId != null && user != null) {
+            UserProfileScreen(
+                userId = selectedUserId!!,
+                currentUser = user,
+                posts = postState.posts,
+                onClose = { selectedUserId = null },
+                onMessage = { selectedChatUser = it }
+            )
+        }
     }
 }
 
@@ -216,7 +279,8 @@ private fun HomeFeed(
     stories: List<com.aistudio.wamdasocial.krmqvx.domain.model.Story>,
     onAddStory: () -> Unit,
     onOpenStory: (List<com.aistudio.wamdasocial.krmqvx.domain.model.Story>, Int) -> Unit,
-    onComments: (Post) -> Unit
+    onComments: (Post) -> Unit,
+    onOpenProfile: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -241,7 +305,8 @@ private fun HomeFeed(
                 post = post,
                 isLiked = post.likedBy.contains(currentUserId),
                 onLike = { postViewModel.toggleLike(post.postId, currentUserId) },
-                onComments = { onComments(post) }
+                onComments = { onComments(post) },
+                onAuthorClick = onOpenProfile
             )
         }
         item { Spacer(modifier = Modifier.height(96.dp)) }
@@ -265,6 +330,7 @@ private fun ProfileTab(
     authViewModel: AuthViewModel,
     profileViewModel: ProfileViewModel,
     onLogout: () -> Unit,
+    posts: List<Post>,
     postCount: Int
 ) {
     val resolvedUser by profileViewModel.user.collectAsState()
@@ -274,6 +340,22 @@ private fun ProfileTab(
     val scope = rememberCoroutineScope()
     val mediaCompressor = remember { MediaCompressor() }
     var avatarCompressedFile by remember { mutableStateOf<java.io.File?>(null) }
+    var showEdit by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var followers by remember { mutableIntStateOf(0) }
+    var following by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(user?.id) {
+        val uid = user?.id.orEmpty()
+        if (uid.isNotBlank()) {
+            val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            firestore.collection("users").document(uid).get().addOnSuccessListener { snapshot ->
+                followers = (snapshot.get("followers") as? List<*>)?.size ?: 0
+                following = (snapshot.get("following") as? List<*>)?.size ?: 0
+            }
+        }
+    }
+
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { selectedUri ->
             scope.launch {
@@ -290,25 +372,155 @@ private fun ProfileTab(
             }
         }
     }
-    Box(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-        GlassCard(modifier = Modifier.fillMaxWidth(), radius = 24.dp) {
-            Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ProfileAvatar(
-                    imageUrl = user?.profileImageUrl.orEmpty(),
-                    displayName = user?.displayName.orEmpty(),
-                    username = user?.username.orEmpty(),
-                    onClick = { avatarPicker.launch("image/*") }
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(user?.displayName?.ifBlank { "مستخدم ومضة" }.orEmpty(), color = DeepCharcoalSlate, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("\u200E@${user?.username.orEmpty()}", color = MutedCoolGray)
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("$postCount ومضة", color = AmberGold, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(16.dp))
-                WamdaGradientButton(text = "تسجيل الخروج", onClick = {
-                    authViewModel.logout()
-                    onLogout()
-                })
+    val userPosts = posts.filter { it.authorId == user?.id }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)
+        ) {
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        ProfileAvatar(
+                            imageUrl = user?.profileImageUrl.orEmpty(),
+                            displayName = user?.displayName.orEmpty(),
+                            username = user?.username.orEmpty(),
+                            onClick = { avatarPicker.launch("image/*") }
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            authViewModel.logout()
+                            onLogout()
+                        }) {
+                            Icon(Icons.Default.Settings, contentDescription = "الإعدادات وتسجيل الخروج", tint = DeepCharcoalSlate)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(user?.displayName?.ifBlank { "مستخدم ومضة" }.orEmpty(), color = DeepCharcoalSlate, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("\u200E@${user?.username.orEmpty()}", color = MutedCoolGray)
+                    if (!user?.bio.orEmpty().isBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(user?.bio.orEmpty(), color = DeepCharcoalSlate)
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        onClick = { showEdit = true },
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = PureWhite,
+                        border = BorderStroke(1.dp, RoyalIndigo)
+                    ) {
+                        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Edit, null, tint = RoyalIndigo)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("تعديل الملف الشخصي", color = RoyalIndigo, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = PureWhite,
+                        border = BorderStroke(1.dp, CoolBorder)
+                    ) {
+                        Row(modifier = Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            ProfileStat(postCount, "المنشورات")
+                            ProfileStat(followers, "المتابعون")
+                            ProfileStat(following, "يتابع")
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        ProfileTabButton("المنشورات", selectedTab == 0, Icons.Default.GridView) { selectedTab = 0 }
+                        ProfileTabButton("الريلز", selectedTab == 1, Icons.Default.Movie) { selectedTab = 1 }
+                    }
+                }
+            }
+            item {
+                val gridItems = userPosts.filter { if (selectedTab == 1) it.isReel else !it.isReel }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier.height(((gridItems.size + 2) / 3 * 132).dp.coerceAtLeast(132.dp)),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
+                ) {
+                    items(gridItems, key = { it.postId }) { post ->
+                        val media = post.imageUrl.ifBlank { post.videoUrl }
+                        SubcomposeAsyncImage(
+                            model = media,
+                            contentDescription = null,
+                            modifier = Modifier.height(128.dp).clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showEdit && user != null) {
+        MainEditProfileSheet(
+            user = user,
+            onDismiss = { showEdit = false },
+            onSave = { displayName, username, bio ->
+                profileViewModel.updateProfile(displayName, username, bio)
+                showEdit = false
+            }
+        )
+    }
+}
+
+@Composable
+fun ProfileStat(value: Int, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value.toString(), color = DeepCharcoalSlate, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = MutedCoolGray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun RowScope.ProfileTabButton(
+    label: String,
+    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.weight(1f).height(48.dp),
+        color = if (selected) IndigoContainer else PureWhite
+    ) {
+        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = if (selected) RoyalIndigo else MutedCoolGray, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(label, color = if (selected) RoyalIndigo else MutedCoolGray, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        }
+    }
+}
+
+@Composable
+fun MainEditProfileSheet(
+    user: User,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String) -> Unit
+) {
+    var displayName by remember { mutableStateOf(user.displayName) }
+    var username by remember { mutableStateOf(user.username) }
+    var bio by remember { mutableStateOf(user.bio) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(24.dp), color = PureWhite) {
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("تعديل الملف الشخصي", color = DeepCharcoalSlate, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = displayName, onValueChange = { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الظاهر") }, singleLine = true)
+                OutlinedTextField(value = username, onValueChange = { username = it }, modifier = Modifier.fillMaxWidth(), label = { Text("@اسم المستخدم") }, singleLine = true)
+                OutlinedTextField(value = bio, onValueChange = { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نبذة عني") }, minLines = 3)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = onDismiss) { Text("إلغاء", color = MutedCoolGray) }
+                    Spacer(modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onSave(displayName, username, bio) }) { Text("حفظ", color = RoyalIndigo, fontWeight = FontWeight.Bold) }
+                }
             }
         }
     }
@@ -372,8 +584,9 @@ private fun FloatingBottomNavigation(
             verticalAlignment = Alignment.CenterVertically
         ) {
             PillNavItem("الرئيسية", Icons.Default.Home, MainTab.HOME.ordinal, selectedTab, onTabSelected)
-            PillNavItem("الريلز", Icons.Default.VideoLibrary, MainTab.REELS.ordinal, selectedTab, onTabSelected)
+            PillNavItem("استكشف", Icons.Default.Explore, MainTab.EXPLORE.ordinal, selectedTab, onTabSelected)
             PillNavItem("إضافة", Icons.Default.Add, MainTab.CREATE.ordinal, selectedTab, onTabSelected)
+            PillNavItem("الريلز", Icons.Default.VideoLibrary, MainTab.REELS.ordinal, selectedTab, onTabSelected)
             PillNavItem("حسابي", Icons.Default.Person, MainTab.PROFILE.ordinal, selectedTab, onTabSelected)
         }
     }

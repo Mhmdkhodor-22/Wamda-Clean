@@ -223,6 +223,27 @@ class AuthRepositoryImpl : AuthRepository {
         }
     }
 
+    override suspend fun updateProfile(displayName: String, username: String, bio: String): Resource<User> {
+        return try {
+            val firebaseAuth = getFirebaseAuth()
+                ?: return Resource.Error("خدمة الحساب غير متاحة")
+            val firestore = getFirestore()
+                ?: return Resource.Error("خدمة الملف الشخصي غير متاحة")
+            val uid = firebaseAuth.currentUser?.uid
+                ?: return Resource.Error("يرجى تسجيل الدخول مرة أخرى")
+            val cleanUsername = username.trim().removePrefix("@")
+            val updates = mapOf(
+                "displayName" to displayName.trim(),
+                "username" to cleanUsername,
+                "bio" to bio.trim()
+            )
+            firestore.collection("users").document(uid).update(updates).await()
+            Resource.Success(fetchUser(uid))
+        } catch (error: Exception) {
+            Resource.Error(error.message ?: "تعذر حفظ الملف الشخصي")
+        }
+    }
+
     private suspend fun uploadAvatar(bytes: ByteArray): String? = withContext(Dispatchers.IO) {
         val cloudName = Constants.CLOUDINARY_CLOUD_NAME.trim()
         val uploadPreset = Constants.CLOUDINARY_UPLOAD_PRESET.trim()

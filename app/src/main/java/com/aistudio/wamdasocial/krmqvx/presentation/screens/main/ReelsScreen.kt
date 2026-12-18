@@ -48,6 +48,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -60,20 +64,75 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
 import com.aistudio.wamdasocial.krmqvx.domain.model.Post
 
-private val sampleReels = listOf(
-    Post(postId = "sample-1", authorName = "ومضة", authorUsername = "wamda", caption = "لحظة ملهمة تنتظر قصتك الأولى ⚡", videoUrl = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"),
-    Post(postId = "sample-2", authorName = "مجتمع ومضة", authorUsername = "wamda.community", caption = "شارك ريلزك وأضيء لحظة جديدة", videoUrl = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4")
-)
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ReelsScreen(
     postViewModel: PostViewModel,
     reels: List<Post>,
     currentUserId: String,
-    onComments: (Post) -> Unit
+    onComments: (Post) -> Unit,
+    onCreateReel: () -> Unit
 ) {
-    val items = reels.filter { it.isReel && it.videoUrl.isNotBlank() }.ifEmpty { sampleReels }
+    val items = reels.filter { it.isReel && it.videoUrl.isNotBlank() }
+    if (items.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PearlAlabaster)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(28.dp),
+                shape = RoundedCornerShape(28.dp),
+                color = Color.White,
+                border = androidx.compose.foundation.BorderStroke(1.dp, CoolBorder),
+                shadowElevation = 12.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.size(84.dp),
+                        shape = CircleShape,
+                        color = Color(0xFFEEF2FF),
+                        shadowElevation = 16.dp
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = RoyalIndigo,
+                                modifier = Modifier.size(42.dp)
+                            )
+                        }
+                    }
+                    Text("لا توجد ريلز بعد", color = Color(0xFF111827), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Surface(
+                        onClick = onCreateReel,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = RoyalIndigo,
+                        shadowElevation = 8.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.White)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("انشر أول ريلز لك ⚡", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     val pagerState = rememberPagerState(pageCount = { items.size })
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {

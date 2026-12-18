@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +60,8 @@ fun WamdaPostCard(
     post: Post,
     isLiked: Boolean,
     onLike: () -> Unit,
-    onComments: () -> Unit
+    onComments: () -> Unit,
+    onAuthorClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var bookmarked by remember(post.postId) { mutableStateOf(false) }
@@ -76,9 +78,14 @@ fun WamdaPostCard(
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(modifier = Modifier, verticalAlignment = Alignment.CenterVertically) {
-                Avatar(post)
+                Box(modifier = Modifier.clickable { onAuthorClick(post.authorId) }) { Avatar(post) }
                 Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
-                    Text(post.authorName.ifBlank { "مستخدم ومضة" }, color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
+                    Text(
+                        post.authorName.ifBlank { "مستخدم ومضة" },
+                        modifier = Modifier.clickable { onAuthorClick(post.authorId) },
+                        color = DeepCharcoalSlate,
+                        fontWeight = FontWeight.Bold
+                    )
                     Text("\u200E@${post.authorUsername.ifBlank { "wamda" }} · ${relativeArabicTime(post.createdAt)}", color = MutedCoolGray, fontSize = 12.sp)
                 }
             }

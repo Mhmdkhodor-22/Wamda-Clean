@@ -77,7 +77,8 @@ import java.io.File
 fun CreatePostScreen(
     postViewModel: PostViewModel,
     user: User,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    initialIsReel: Boolean = false
 ) {
     val context = LocalContext.current
     val state by postViewModel.uiState.collectAsState()
@@ -87,7 +88,7 @@ fun CreatePostScreen(
     var imageBytes by remember { mutableStateOf<ByteArray?>(null) }
     var location by remember { mutableStateOf("") }
     var allowComments by remember { mutableStateOf(true) }
-    var isReel by remember { mutableStateOf(false) }
+    var isReel by remember { mutableStateOf(initialIsReel) }
     var selectedMediaMime by remember { mutableStateOf("") }
     var mediaError by remember { mutableStateOf<String?>(null) }
     var compressedFile by remember { mutableStateOf<File?>(null) }
@@ -416,14 +417,6 @@ fun CreatePostScreen(
                     Text(mediaError!!, color = Color(0xFFFF6B6B))
                 }
 
-                WamdaGradientButton(
-                    text = if (state.isPublishing) "جارِ ضغط ورفع الوسائط..." else "نشر",
-                    enabled = state.isPublishing.not() && (caption.trim().isNotEmpty() || imageBytes != null),
-                    loading = state.isPublishing,
-                    onClick = {
-                        postViewModel.createPost(caption, imageBytes, user, location, allowComments, isReel)
-                    }
-                )
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }

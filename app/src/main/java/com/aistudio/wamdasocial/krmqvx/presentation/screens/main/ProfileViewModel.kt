@@ -37,4 +37,13 @@ class ProfileViewModel(
             }
         }
     }
+
+    fun updateProfile(displayName: String, username: String, bio: String) {
+        viewModelScope.launch {
+            when (val result = repository.updateProfile(displayName, username, bio)) {
+                is Resource.Success -> _user.value = result.data
+                is Resource.Error, Resource.Loading -> Unit
+            }
+        }
+    }
 }
