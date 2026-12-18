@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "868342906882",
+    "project_id": "gen-lang-client-0586334690",
+    "storage_bucket": "gen-lang-client-0586334690.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:868342906882:android:9b04b7e2d92527a86a671b",
+        "android_client_info": {
+          "package_name": "com.aistudio.wamdasocial.krmqvx"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "868342906882-0f9dvjojoi429gm66j8j33g5de9qam3l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.wamdasocial.krmqvx",
+            "certificate_hash": "adbbccf0b94f530413705a300a1923d27ab004fe"
+          }
+        },
+        {
+          "client_id": "868342906882-nd1nrh4n4abo7eq2h4fihihg3fgttcvt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.wamdasocial.krmqvx",
+            "certificate_hash": "a8d6341415ed63e7e23ce541bc0e8002fb303a3e"
+          }
+        },
+        {
+          "client_id": "868342906882-p6ne5vkt3i317c9vun7rf67j5hne4uf4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCqV8H6AD_yLgW_XHzsSI2j8R667hQ-A1A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "868342906882-p6ne5vkt3i317c9vun7rf67j5hne4uf4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
