@@ -34,6 +34,10 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -47,6 +51,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -116,6 +125,13 @@ fun MainScreen(
     var selectedChatUser by remember { mutableStateOf<User?>(null) }
     val context = LocalContext.current
     val storyState by storyViewModel.uiState.collectAsState()
+    val showFullScreenRoute =
+        showCreatePost ||
+            showCreateStory ||
+            openStories != null ||
+            showInbox ||
+            selectedChatUser != null ||
+            selectedUserId != null
 
     Box(
         modifier = Modifier
@@ -124,29 +140,29 @@ fun MainScreen(
             .statusBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(72.dp)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    modifier = Modifier.size(42.dp),
-                    shape = CircleShape,
-                    color = AmberGold
+            if (selectedTab == MainTab.HOME.ordinal || selectedTab == MainTab.EXPLORE.ordinal) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("W", color = Obsidian, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                    Surface(
+                        modifier = Modifier.size(42.dp),
+                        shape = CircleShape,
+                        color = AmberGold
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("W", color = Obsidian, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                        }
                     }
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Text("ومضة", color = DeepCharcoalSlate, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.weight(1f))
-                IconButton(onClick = {
-                    showInbox = true
-                }) {
-                    Icon(Icons.Default.MailOutline, contentDescription = "الرسائل", tint = DeepCharcoalSlate)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("ومضة", color = DeepCharcoalSlate, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.weight(1f))
+                    IconButton(onClick = { showInbox = true }) {
+                        Icon(Icons.Default.MailOutline, contentDescription = "الرسائل", tint = DeepCharcoalSlate)
+                    }
                 }
             }
 
@@ -187,6 +203,7 @@ fun MainScreen(
                         authViewModel = authViewModel,
                         profileViewModel = profileViewModel,
                         onLogout = onLogout,
+                        onInbox = { showInbox = true },
                         posts = postState.posts,
                         postCount = postState.posts.count { it.authorId == user?.id }
                     )
@@ -198,19 +215,21 @@ fun MainScreen(
             }
         }
 
-        FloatingBottomNavigation(
-            selectedTab = selectedTab,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            onTabSelected = { tab ->
-                if (tab == MainTab.CREATE.ordinal) {
-                    createPostInitialIsReel = false
-                    showCreatePost = true
-                } else selectedTab = tab
-            }
-        )
+        if (!showFullScreenRoute) {
+            FloatingBottomNavigation(
+                selectedTab = selectedTab,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                onTabSelected = { tab ->
+                    if (tab == MainTab.CREATE.ordinal) {
+                        createPostInitialIsReel = false
+                        showCreatePost = true
+                    } else selectedTab = tab
+                }
+            )
+        }
 
         if (showCreatePost && user != null) {
             CreatePostScreen(
@@ -325,11 +344,13 @@ private fun PlaceholderTab(title: String, subtitle: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileTab(
     authViewModel: AuthViewModel,
     profileViewModel: ProfileViewModel,
     onLogout: () -> Unit,
+    onInbox: () -> Unit,
     posts: List<Post>,
     postCount: Int
 ) {
@@ -344,6 +365,9 @@ private fun ProfileTab(
     var selectedTab by remember { mutableIntStateOf(0) }
     var followers by remember { mutableIntStateOf(0) }
     var following by remember { mutableIntStateOf(0) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
+    var appNotificationsEnabled by remember { mutableStateOf(true) }
 
     LaunchedEffect(user?.id) {
         val uid = user?.id.orEmpty()
@@ -381,6 +405,25 @@ private fun ProfileTab(
         ) {
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "\u200E@${user?.username.orEmpty()}",
+                            color = DeepCharcoalSlate,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        IconButton(onClick = onInbox) {
+                            Icon(Icons.Default.MailOutline, contentDescription = "صندوق الرسائل", tint = DeepCharcoalSlate)
+                        }
+                        IconButton(onClick = { showSettings = true }) {
+                            Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = DeepCharcoalSlate)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         ProfileAvatar(
                             imageUrl = user?.profileImageUrl.orEmpty(),
@@ -389,16 +432,9 @@ private fun ProfileTab(
                             onClick = { avatarPicker.launch("image/*") }
                         )
                         Spacer(modifier = Modifier.weight(1f))
-                        IconButton(onClick = {
-                            authViewModel.logout()
-                            onLogout()
-                        }) {
-                            Icon(Icons.Default.Settings, contentDescription = "الإعدادات وتسجيل الخروج", tint = DeepCharcoalSlate)
-                        }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(user?.displayName?.ifBlank { "مستخدم ومضة" }.orEmpty(), color = DeepCharcoalSlate, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("\u200E@${user?.username.orEmpty()}", color = MutedCoolGray)
                     if (!user?.bio.orEmpty().isBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(user?.bio.orEmpty(), color = DeepCharcoalSlate)
@@ -470,6 +506,117 @@ private fun ProfileTab(
             }
         )
     }
+
+    if (showSettings) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showSettings = false },
+            sheetState = sheetState,
+            containerColor = PureWhite
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    "الإعدادات",
+                    color = DeepCharcoalSlate,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+                SettingsMenuRow(
+                    icon = Icons.Default.Edit,
+                    title = "تعديل الملف الشخصي",
+                    onClick = {
+                        showSettings = false
+                        showEdit = true
+                    }
+                )
+                SettingsMenuRow(
+                    icon = Icons.Default.Notifications,
+                    title = "إشعارات التطبيق",
+                    trailing = {
+                        Switch(
+                            checked = appNotificationsEnabled,
+                            onCheckedChange = { appNotificationsEnabled = it }
+                        )
+                    }
+                )
+                SettingsMenuRow(
+                    icon = Icons.Default.Info,
+                    title = "حول تطبيق ومضة",
+                    trailing = {
+                        Text("v1.0", color = MutedCoolGray, fontSize = 13.sp)
+                    }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsMenuRow(
+                    icon = Icons.Default.ExitToApp,
+                    title = "تسجيل الخروج",
+                    tint = Color(0xFFDC2626),
+                    onClick = {
+                        showSettings = false
+                        showLogoutDialog = true
+                    }
+                )
+            }
+        }
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("تسجيل الخروج", fontWeight = FontWeight.Bold) },
+            text = { Text("هل أنت متأكد من رغبتك في تسجيل الخروج من حسابك؟") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLogoutDialog = false
+                    authViewModel.logout()
+                    onLogout()
+                }) {
+                    Text("نعم، تسجيل الخروج", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("إلغاء", color = MutedCoolGray)
+                }
+            },
+            containerColor = PureWhite
+        )
+    }
+}
+
+@Composable
+private fun SettingsMenuRow(
+    icon: ImageVector,
+    title: String,
+    tint: Color = DeepCharcoalSlate,
+    trailing: @Composable (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null
+) {
+    Surface(
+        onClick = onClick ?: {},
+        enabled = onClick != null || trailing != null,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = PureWhite
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = tint)
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(title, color = tint, fontWeight = FontWeight.Medium)
+            Spacer(modifier = Modifier.weight(1f))
+            trailing?.invoke()
+        }
+    }
 }
 
 @Composable
@@ -535,30 +682,68 @@ private fun ProfileAvatar(
 ) {
     val initial = displayName.trim().firstOrNull()
         ?: username.trim().firstOrNull()
-        ?: 'W'
-    Surface(
-        modifier = Modifier.size(86.dp),
-        shape = CircleShape,
-        color = AmberGold,
-        shadowElevation = 12.dp,
-        onClick = onClick
-    ) {
-        if (imageUrl.isBlank()) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(initial.uppercase(), color = Color(0xFF0B0D14), fontSize = 32.sp, fontWeight = FontWeight.Black)
-            }
-        } else {
-            SubcomposeAsyncImage(
-                model = imageUrl,
-                contentDescription = "صورة الحساب",
-                modifier = Modifier.padding(3.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                error = {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(initial.uppercase(), color = Color(0xFF0B0D14), fontSize = 32.sp, fontWeight = FontWeight.Black)
-                    }
+        ?: 'و'
+    Box(modifier = Modifier.size(94.dp)) {
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .size(86.dp),
+            shape = CircleShape,
+            color = AmberGold,
+            shadowElevation = 12.dp,
+            onClick = onClick
+        ) {
+            if (imageUrl.isBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(listOf(SunsetCoralAmber, RoyalIndigo))
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(initial.toString(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
-            )
+            } else {
+                SubcomposeAsyncImage(
+                    model = imageUrl,
+                    contentDescription = "صورة الحساب",
+                    modifier = Modifier.padding(3.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.linearGradient(listOf(SunsetCoralAmber, RoyalIndigo))
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(initial.toString(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(30.dp)
+                .clip(CircleShape),
+            shape = CircleShape,
+            color = RoyalIndigo,
+            border = BorderStroke(2.dp, PureWhite),
+            shadowElevation = 6.dp,
+            onClick = onClick
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Default.CameraAlt,
+                    contentDescription = "تغيير صورة الملف الشخصي",
+                    tint = PureWhite,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }
