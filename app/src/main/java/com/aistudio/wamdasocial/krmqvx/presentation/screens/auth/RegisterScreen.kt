@@ -105,8 +105,10 @@ fun RegisterScreen(
                 } else {
                     viewModel.signInWithGoogle(idToken)
                 }
-            } catch (_: ApiException) {
-                viewModel.setGoogleSignInError("تعذر الاتصال بخدمات Google. تحقق من إعدادات التطبيق")
+            } catch (exception: ApiException) {
+                viewModel.setGoogleSignInError(
+                    "تعذر الاتصال بخدمات Google. تحقق من إعدادات التطبيق (code: ${exception.statusCode})"
+                )
             }
         }
     }
