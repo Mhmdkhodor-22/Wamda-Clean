@@ -84,7 +84,7 @@ fun LoginScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 20.dp, end = (-40).dp)
+                .padding(top = 20.dp)
                 .size(190.dp)
                 .blur(50.dp)
                 .clip(CircleShape)
@@ -93,7 +93,7 @@ fun LoginScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(bottom = 80.dp, start = (-50).dp)
+                .padding(bottom = 80.dp)
                 .size(220.dp)
                 .blur(64.dp)
                 .clip(CircleShape)
