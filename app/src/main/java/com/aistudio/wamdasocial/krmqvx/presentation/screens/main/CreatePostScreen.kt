@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +39,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -79,6 +83,8 @@ fun CreatePostScreen(
     var imageBytes by remember { mutableStateOf<ByteArray?>(null) }
     var location by remember { mutableStateOf("") }
     var allowComments by remember { mutableStateOf(true) }
+    var isReel by remember { mutableStateOf(false) }
+    var selectedMediaMime by remember { mutableStateOf("") }
 
     LaunchedEffect(state.successMessage) {
         if (state.successMessage != null) {
@@ -87,10 +93,11 @@ fun CreatePostScreen(
         }
     }
 
-    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let {
             imageUri = it
             cameraBitmap = null
+            selectedMediaMime = context.contentResolver.getType(it).orEmpty()
             imageBytes = runCatching {
                 context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }
             }.getOrNull()
@@ -129,14 +136,18 @@ fun CreatePostScreen(
                 Text("منشور جديد", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(modifier = Modifier.weight(1f))
                 TextButton(
-                    enabled = state.isPublishing.not() && (caption.trim().isNotEmpty() || imageBytes != null),
+                    enabled = state.isPublishing.not() && (
+                        (!isReel && (caption.trim().isNotEmpty() || imageBytes != null)) ||
+                            (isReel && selectedMediaMime.startsWith("video") && imageBytes != null)
+                        ),
                     onClick = {
                         postViewModel.createPost(
                             caption = caption,
-                            imageBytes = imageBytes,
+                            mediaBytes = imageBytes,
                             user = user,
                             location = location,
-                            allowComments = allowComments
+                            allowComments = allowComments,
+                            isReel = isReel
                         )
                     }
                 ) {
@@ -161,6 +172,30 @@ fun CreatePostScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                TabRow(
+                    selectedTabIndex = if (isReel) 1 else 0,
+                    containerColor = PureWhite,
+                    contentColor = RoyalIndigo
+                ) {
+                    Tab(
+                        selected = !isReel,
+                        onClick = {
+                            isReel = false
+                            if (selectedMediaMime.startsWith("video")) {
+                                imageUri = null
+                                imageBytes = null
+                                selectedMediaMime = ""
+                            }
+                        },
+                        text = { Text("منشور") }
+                    )
+                    Tab(
+                        selected = isReel,
+                        onClick = { isReel = true },
+                        text = { Text("ريلز") }
+                    )
+                }
+
                 Surface(
                     modifier = Modifier.fillMaxWidth().height(260.dp),
                     shape = RoundedCornerShape(20.dp),
@@ -168,12 +203,21 @@ fun CreatePostScreen(
                     border = BorderStroke(1.dp, CoolBorder)
                 ) {
                     if (imageUri != null) {
-                        SubcomposeAsyncImage(
-                            model = imageUri,
-                            contentDescription = "معاينة الصورة",
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
-                            contentScale = ContentScale.Crop
-                        )
+                        if (selectedMediaMime.startsWith("video")) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo, modifier = Modifier.size(44.dp))
+                                    Text("فيديو جاهز للنشر", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        } else {
+                            SubcomposeAsyncImage(
+                                model = imageUri,
+                                contentDescription = "معاينة الصورة",
+                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
                     } else if (cameraBitmap != null) {
                         androidx.compose.foundation.Image(
                             bitmap = cameraBitmap!!.asImageBitmap(),
@@ -189,7 +233,7 @@ fun CreatePostScreen(
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("اختر صورة أو التقط لحظة", color = MutedCoolGray)
+                            Text(if (isReel) "اختر فيديو للريلز" else "اختر صورة أو التقط لحظة", color = MutedCoolGray)
                         }
                     }
                 }
@@ -199,7 +243,14 @@ fun CreatePostScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        onClick = { galleryPicker.launch("image/*") },
+                        onClick = {
+                            galleryPicker.launch(
+                                PickVisualMediaRequest(
+                                    if (isReel) ActivityResultContracts.PickVisualMedia.VideoOnly
+                                    else ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                         color = PearlAlabaster,

@@ -60,7 +60,9 @@ class PostRepositoryImpl : PostRepository {
                         likedBy = likedBy,
                         createdAt = document.getLong("createdAt") ?: 0L,
                         location = document.getString("location").orEmpty(),
-                        allowComments = document.getBoolean("allowComments") ?: true
+                        allowComments = document.getBoolean("allowComments") ?: true,
+                        isReel = document.getBoolean("isReel") ?: false,
+                        videoUrl = document.getString("videoUrl").orEmpty()
                     )
                 }.orEmpty()
                 trySend(Resource.Success(posts))
@@ -69,16 +71,25 @@ class PostRepositoryImpl : PostRepository {
         awaitClose { listener.remove() }
     }
 
-    override suspend fun createPost(post: Post, imageBytes: ByteArray?): Resource<Post> {
+    override suspend fun createPost(post: Post, mediaBytes: ByteArray?, isVideo: Boolean): Resource<Post> {
         val db = firestore() ?: return Resource.Error("خدمة المنشورات غير متاحة")
         return try {
-            val imageUrl = if (imageBytes != null) {
-                uploadImage(imageBytes)
+            val imageUrl = if (mediaBytes != null && !isVideo) {
+                uploadMedia(mediaBytes, "image")
                     ?: return Resource.Error("تعذر رفع الصورة. تحقق من إعداد Cloudinary")
+            } else ""
+            val videoUrl = if (mediaBytes != null && isVideo) {
+                uploadMedia(mediaBytes, "video")
+                    ?: return Resource.Error("تعذر رفع الفيديو. تحقق من إعداد Cloudinary")
             } else ""
 
             val document = db.collection("posts").document()
-            val created = post.copy(postId = document.id, imageUrl = imageUrl, createdAt = System.currentTimeMillis())
+            val created = post.copy(
+                postId = document.id,
+                imageUrl = imageUrl,
+                videoUrl = videoUrl,
+                createdAt = System.currentTimeMillis()
+            )
             document.set(
                 mapOf(
                     "postId" to created.postId,
@@ -93,7 +104,9 @@ class PostRepositoryImpl : PostRepository {
                     "likedBy" to emptyList<String>(),
                     "createdAt" to created.createdAt,
                     "location" to created.location,
-                    "allowComments" to created.allowComments
+                    "allowComments" to created.allowComments,
+                    "isReel" to created.isReel,
+                    "videoUrl" to created.videoUrl
                 )
             ).await()
             Resource.Success(created)
@@ -190,13 +203,13 @@ class PostRepositoryImpl : PostRepository {
         }
     }
 
-    private suspend fun uploadImage(bytes: ByteArray): String? = withContext(Dispatchers.IO) {
+    private suspend fun uploadMedia(bytes: ByteArray, resourceType: String): String? = withContext(Dispatchers.IO) {
         val cloudName = Constants.CLOUDINARY_CLOUD_NAME.trim()
         val uploadPreset = Constants.CLOUDINARY_UPLOAD_PRESET.trim()
         if (cloudName.isEmpty() || uploadPreset.isEmpty()) return@withContext null
 
         val boundary = "WamdaBoundary${System.currentTimeMillis()}"
-        val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/image/upload").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/$resourceType/upload").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doInput = true
             doOutput = true

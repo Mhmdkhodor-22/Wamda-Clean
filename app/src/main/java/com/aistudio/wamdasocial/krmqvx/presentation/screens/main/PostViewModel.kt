@@ -53,10 +53,11 @@ class PostViewModel(
 
     fun createPost(
         caption: String,
-        imageBytes: ByteArray?,
+        mediaBytes: ByteArray?,
         user: User,
         location: String = "",
-        allowComments: Boolean = true
+        allowComments: Boolean = true,
+        isReel: Boolean = false
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(isPublishing = true, errorMessage = null, successMessage = null) }
@@ -67,9 +68,10 @@ class PostViewModel(
                 authorAvatarUrl = user.profileImageUrl,
                 caption = caption.trim(),
                 location = location.trim(),
-                allowComments = allowComments
+                allowComments = allowComments,
+                isReel = isReel
             )
-            when (val result = repository.createPost(post, imageBytes)) {
+            when (val result = repository.createPost(post, mediaBytes, isReel)) {
                 is Resource.Success -> _uiState.update {
                     it.copy(isPublishing = false, successMessage = "تم نشر الومضة")
                 }

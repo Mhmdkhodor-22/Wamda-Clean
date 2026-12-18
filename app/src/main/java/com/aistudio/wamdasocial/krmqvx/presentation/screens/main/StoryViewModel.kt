@@ -1,0 +1,56 @@
+package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.aistudio.wamdasocial.krmqvx.core.utils.Resource
+import com.aistudio.wamdasocial.krmqvx.data.repository.StoryRepositoryImpl
+import com.aistudio.wamdasocial.krmqvx.domain.model.Story
+import com.aistudio.wamdasocial.krmqvx.domain.model.User
+import com.aistudio.wamdasocial.krmqvx.domain.repository.StoryRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class StoryUiState(
+    val stories: List<Story> = emptyList(),
+    val isLoading: Boolean = false,
+    val isPublishing: Boolean = false,
+    val errorMessage: String? = null
+)
+
+class StoryViewModel(
+    private val repository: StoryRepository = StoryRepositoryImpl()
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(StoryUiState())
+    val uiState: StateFlow<StoryUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.observeStories().collect { resource ->
+                when (resource) {
+                    is Resource.Loading -> _uiState.update { it.copy(isLoading = true) }
+                    is Resource.Success -> _uiState.update { it.copy(stories = resource.data, isLoading = false) }
+                    is Resource.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = resource.message) }
+                }
+            }
+        }
+    }
+
+    fun createStory(user: User, imageBytes: ByteArray) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPublishing = true, errorMessage = null) }
+            val story = Story(userId = user.id, username = user.username, userAvatarUrl = user.profileImageUrl)
+            when (val result = repository.createStory(story, imageBytes)) {
+                is Resource.Success -> _uiState.update { it.copy(isPublishing = false) }
+                is Resource.Error -> _uiState.update { it.copy(isPublishing = false, errorMessage = result.message) }
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun markViewed(story: Story, userId: String) {
+        viewModelScope.launch { repository.markViewed(story.id, userId) }
+    }
+}

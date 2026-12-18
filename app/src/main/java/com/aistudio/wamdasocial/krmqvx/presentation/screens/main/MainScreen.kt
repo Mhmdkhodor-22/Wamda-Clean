@@ -26,7 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Person
@@ -72,14 +72,15 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
 import com.aistudio.wamdasocial.krmqvx.domain.model.Post
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
 
-private enum class MainTab { HOME, EXPLORE, CREATE, REELS, PROFILE }
+private enum class MainTab { HOME, REELS, CREATE, PROFILE }
 
 @Composable
 fun MainScreen(
     authViewModel: AuthViewModel,
     onLogout: () -> Unit,
     postViewModel: PostViewModel = viewModel(),
-    profileViewModel: ProfileViewModel = viewModel()
+    profileViewModel: ProfileViewModel = viewModel(),
+    storyViewModel: StoryViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val postState by postViewModel.uiState.collectAsState()
@@ -87,7 +88,11 @@ fun MainScreen(
     var selectedTab by remember { mutableIntStateOf(MainTab.HOME.ordinal) }
     var showCreatePost by remember { mutableStateOf(false) }
     var selectedPost by remember { mutableStateOf<Post?>(null) }
+    var openStories by remember { mutableStateOf<List<com.aistudio.wamdasocial.krmqvx.domain.model.Story>?>(null) }
+    var initialStoryIndex by remember { mutableIntStateOf(0) }
+    var showCreateStory by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val storyState by storyViewModel.uiState.collectAsState()
 
     Box(
         modifier = Modifier
@@ -124,9 +129,25 @@ fun MainScreen(
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (selectedTab) {
-                    MainTab.HOME.ordinal -> HomeFeed(postState.posts, postState.isLoading, postViewModel, user?.id.orEmpty()) { selectedPost = it }
-                    MainTab.EXPLORE.ordinal -> PlaceholderTab("استكشف", "ميزة الاستكشاف ستكون جاهزة قريبًا")
-                    MainTab.REELS.ordinal -> PlaceholderTab("الريلز", "ميزة الريلز ستكون جاهزة قريبًا")
+                    MainTab.HOME.ordinal -> HomeFeed(
+                        posts = postState.posts,
+                        isLoading = postState.isLoading,
+                        postViewModel = postViewModel,
+                        currentUserId = user?.id.orEmpty(),
+                        stories = storyState.stories,
+                        onAddStory = { showCreateStory = true },
+                        onOpenStory = { stories, index ->
+                            openStories = stories
+                            initialStoryIndex = index
+                        },
+                        onComments = { selectedPost = it }
+                    )
+                    MainTab.REELS.ordinal -> ReelsScreen(
+                        postViewModel = postViewModel,
+                        reels = postState.posts,
+                        currentUserId = user?.id.orEmpty(),
+                        onComments = { selectedPost = it }
+                    )
                     MainTab.PROFILE.ordinal -> ProfileTab(
                         authViewModel = authViewModel,
                         profileViewModel = profileViewModel,
@@ -157,6 +178,22 @@ fun MainScreen(
         if (showCreatePost && user != null) {
             CreatePostScreen(postViewModel = postViewModel, user = user, onDismiss = { showCreatePost = false })
         }
+        if (showCreateStory && user != null) {
+            CreateStoryScreen(
+                storyViewModel = storyViewModel,
+                user = user,
+                onClose = { showCreateStory = false }
+            )
+        }
+        if (openStories != null && user != null) {
+            StoryViewerScreen(
+                stories = openStories!!,
+                initialIndex = initialStoryIndex,
+                currentUserId = user.id,
+                storyViewModel = storyViewModel,
+                onClose = { openStories = null }
+            )
+        }
         if (selectedPost != null && user != null) {
             CommentsBottomSheet(post = selectedPost!!, postViewModel = postViewModel, user = user) {
                 selectedPost = null
@@ -171,12 +208,23 @@ private fun HomeFeed(
     isLoading: Boolean,
     postViewModel: PostViewModel,
     currentUserId: String,
+    stories: List<com.aistudio.wamdasocial.krmqvx.domain.model.Story>,
+    onAddStory: () -> Unit,
+    onOpenStory: (List<com.aistudio.wamdasocial.krmqvx.domain.model.Story>, Int) -> Unit,
     onComments: (Post) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            MomentsStrip(
+                stories = stories,
+                currentUserId = currentUserId,
+                onAdd = onAddStory,
+                onOpen = onOpenStory
+            )
+        }
         if (isLoading) {
             item { Text("جارٍ تحميل الومضات...", modifier = Modifier.padding(16.dp), color = MutedSlate) }
         }
@@ -288,7 +336,7 @@ private fun FloatingBottomNavigation(
             verticalAlignment = Alignment.CenterVertically
         ) {
             PillNavItem("الرئيسية", Icons.Default.Home, MainTab.HOME.ordinal, selectedTab, onTabSelected)
-            PillNavItem("استكشف", Icons.Default.Explore, MainTab.EXPLORE.ordinal, selectedTab, onTabSelected)
+            PillNavItem("الريلز", Icons.Default.VideoLibrary, MainTab.REELS.ordinal, selectedTab, onTabSelected)
             PillNavItem("إضافة", Icons.Default.Add, MainTab.CREATE.ordinal, selectedTab, onTabSelected)
             PillNavItem("حسابي", Icons.Default.Person, MainTab.PROFILE.ordinal, selectedTab, onTabSelected)
         }

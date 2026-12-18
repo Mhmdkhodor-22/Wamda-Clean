@@ -1,0 +1,232 @@
+package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
+
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Comment
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import coil.compose.SubcomposeAsyncImage
+import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
+import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
+import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
+import com.aistudio.wamdasocial.krmqvx.domain.model.Post
+
+private val sampleReels = listOf(
+    Post(postId = "sample-1", authorName = "ومضة", authorUsername = "wamda", caption = "لحظة ملهمة تنتظر قصتك الأولى ⚡", videoUrl = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"),
+    Post(postId = "sample-2", authorName = "مجتمع ومضة", authorUsername = "wamda.community", caption = "شارك ريلزك وأضيء لحظة جديدة", videoUrl = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4")
+)
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ReelsScreen(
+    postViewModel: PostViewModel,
+    reels: List<Post>,
+    currentUserId: String,
+    onComments: (Post) -> Unit
+) {
+    val items = reels.filter { it.isReel && it.videoUrl.isNotBlank() }.ifEmpty { sampleReels }
+    val pagerState = rememberPagerState(pageCount = { items.size })
+
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        VerticalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            key = { items[it].postId }
+        ) { page ->
+            ReelPage(
+                post = items[page],
+                active = page == pagerState.currentPage,
+                liked = items[page].likedBy.contains(currentUserId),
+                onLike = { if (!items[page].postId.startsWith("sample")) postViewModel.toggleLike(items[page].postId, currentUserId) },
+                onComments = { if (!items[page].postId.startsWith("sample")) onComments(items[page]) }
+            )
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(3.dp)
+                .background(Brush.horizontalGradient(listOf(SunsetCoralAmber, RoyalIndigo)))
+        )
+    }
+}
+
+@Composable
+private fun ReelPage(
+    post: Post,
+    active: Boolean,
+    liked: Boolean,
+    onLike: () -> Unit,
+    onComments: () -> Unit
+) {
+    val context = LocalContext.current
+    var muted by remember { mutableStateOf(false) }
+    var showMuteIndicator by remember { mutableStateOf(false) }
+    val exoPlayer = remember(post.postId) {
+        ExoPlayer.Builder(context).build().apply {
+            repeatMode = Player.REPEAT_MODE_ALL
+            playWhenReady = active
+            setMediaItem(MediaItem.fromUri(post.videoUrl))
+            prepare()
+        }
+    }
+
+    LaunchedEffect(active) {
+        exoPlayer.playWhenReady = active
+        if (active) exoPlayer.play() else exoPlayer.pause()
+    }
+    LaunchedEffect(muted) { exoPlayer.volume = if (muted) 0f else 1f }
+    DisposableEffect(exoPlayer) { onDispose { exoPlayer.release() } }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable {
+                muted = !muted
+                showMuteIndicator = true
+            }
+    ) {
+        AndroidView(
+            factory = {
+                PlayerView(it).apply {
+                    player = exoPlayer
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        if (showMuteIndicator) {
+            LaunchedEffect(showMuteIndicator) {
+                kotlinx.coroutines.delay(700)
+                showMuteIndicator = false
+            }
+            Surface(
+                modifier = Modifier.align(Alignment.Center).size(64.dp),
+                shape = CircleShape,
+                color = Color(0x99000000)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 96.dp, bottom = 92.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SubcomposeAsyncImage(
+                    model = post.authorAvatarUrl,
+                    contentDescription = null,
+                    modifier = Modifier.size(38.dp).background(Color.White, CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("\u200E@${post.authorUsername.ifBlank { "wamda" }}", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                post.caption.ifBlank { "لحظة ومضة جديدة ⚡" },
+                color = Color.White,
+                fontSize = 14.sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Column(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 92.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            ReelAction(
+                icon = if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                label = "${post.likesCount}",
+                tint = if (liked) SunsetCoralAmber else Color.White,
+                onClick = onLike
+            )
+            ReelAction(Icons.Default.Comment, "${post.commentsCount}", Color.White, onComments)
+            ReelAction(Icons.Default.Share, "مشاركة", Color.White) {
+                Toast.makeText(context, "مشاركة اللحظة قريبًا", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReelAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            modifier = Modifier.size(48.dp).clickable(onClick = onClick),
+            shape = CircleShape,
+            color = Color(0xAA111827),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66FFFFFF))
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = label, tint = tint)
+            }
+        }
+        Text(label, color = Color.White, fontSize = 11.sp)
+    }
+}

@@ -2,7 +2,11 @@ package com.aistudio.wamdasocial.krmqvx.domain.model
 
 data class Story(
     val id: String = "",
-    val authorId: String = "",
+    val userId: String = "",
+    val username: String = "",
+    val userAvatarUrl: String = "",
     val mediaUrl: String = "",
-    val createdAtMillis: Long = 0L
+    val createdAt: Long = 0L,
+    val expiresAt: Long = createdAt + 24 * 60 * 60 * 1000L,
+    val viewersList: List<String> = emptyList()
 )

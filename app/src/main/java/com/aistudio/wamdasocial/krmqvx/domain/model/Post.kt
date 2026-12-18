@@ -13,5 +13,7 @@ data class Post(
     val likedBy: List<String> = emptyList(),
     val createdAt: Long = 0L,
     val location: String = "",
-    val allowComments: Boolean = true
+    val allowComments: Boolean = true,
+    val isReel: Boolean = false,
+    val videoUrl: String = ""
 )
