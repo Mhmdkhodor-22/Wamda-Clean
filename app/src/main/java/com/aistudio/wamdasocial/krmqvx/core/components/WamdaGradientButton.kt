@@ -64,7 +64,7 @@ fun WamdaGradientButton(
                 CircularProgressIndicator(
                     modifier = Modifier.height(18.dp).width(18.dp),
                     strokeWidth = 2.dp,
-                    color = Color.White
+                    color = if (enabled) Color.White else Color(0xFF9CA3AF)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }

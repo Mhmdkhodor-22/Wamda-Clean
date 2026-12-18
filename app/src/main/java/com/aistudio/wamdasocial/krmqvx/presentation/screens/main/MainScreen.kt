@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -95,14 +95,6 @@ fun MainScreen(
             .background(PearlAlabaster)
             .statusBarsPadding()
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .size(190.dp)
-                .background(Brush.radialGradient(listOf(Color(0x297C4DFF), Color.Transparent)), CircleShape)
-                .blur(34.dp)
-        )
-
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
@@ -298,7 +290,6 @@ private fun FloatingBottomNavigation(
             PillNavItem("الرئيسية", Icons.Default.Home, MainTab.HOME.ordinal, selectedTab, onTabSelected)
             PillNavItem("استكشف", Icons.Default.Explore, MainTab.EXPLORE.ordinal, selectedTab, onTabSelected)
             PillNavItem("إضافة", Icons.Default.Add, MainTab.CREATE.ordinal, selectedTab, onTabSelected)
-            PillNavItem("الريلز", Icons.Default.PlayCircleOutline, MainTab.REELS.ordinal, selectedTab, onTabSelected)
             PillNavItem("حسابي", Icons.Default.Person, MainTab.PROFILE.ordinal, selectedTab, onTabSelected)
         }
     }
@@ -321,8 +312,9 @@ private fun RowScope.PillNavItem(
 
     if (tab == MainTab.CREATE.ordinal) {
         Column(
-            modifier = Modifier.weight(1f),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             IconButton(
                 onClick = { onSelected(tab) },
@@ -336,12 +328,12 @@ private fun RowScope.PillNavItem(
             ) {
                 Icon(Icons.Default.Add, contentDescription = label, tint = Color.White)
             }
-            Spacer(modifier = Modifier.height(0.dp))
         }
     } else {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            verticalArrangement = Arrangement.Center
         ) {
             IconButton(onClick = { onSelected(tab) }, modifier = Modifier.size(44.dp).scale(scale)) {
                 Icon(icon, contentDescription = label, tint = iconColor)
