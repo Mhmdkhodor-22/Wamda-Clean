@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -72,8 +73,15 @@ import com.aistudio.wamdasocial.krmqvx.core.util.MediaCompressor
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import kotlinx.coroutines.launch
 import java.io.File
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.material3.MaterialTheme
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
+import androidx.compose.foundation.ExperimentalFoundationApi
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun CreatePostScreen(
     postViewModel: PostViewModel,
     user: User,
@@ -92,8 +100,11 @@ fun CreatePostScreen(
     var selectedMediaMime by remember { mutableStateOf("") }
     var mediaError by remember { mutableStateOf<String?>(null) }
     var compressedFile by remember { mutableStateOf<File?>(null) }
+    var aspectWide by remember { mutableStateOf(false) }
     val mediaCompressor = remember { MediaCompressor() }
     val scope = rememberCoroutineScope()
+    val strings = LocalAppStrings.current
+    val captionRequester = remember { BringIntoViewRequester() }
 
     LaunchedEffect(state.successMessage) {
         if (state.successMessage != null) {
@@ -166,7 +177,7 @@ fun CreatePostScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureWhite)
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -179,10 +190,10 @@ fun CreatePostScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onDismiss) {
-                    Text("إلغاء", color = MutedCoolGray)
+                    Text(strings.cancel, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                Text("منشور جديد", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(strings.post, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(modifier = Modifier.weight(1f))
                 TextButton(
                     enabled = state.isPublishing.not() && (
@@ -200,7 +211,7 @@ fun CreatePostScreen(
                         )
                     }
                 ) {
-                    Text("نشر", color = RoyalIndigo, fontWeight = FontWeight.Bold)
+                    Text(strings.publish, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -227,6 +238,11 @@ fun CreatePostScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    FilterChip(selected = !aspectWide, onClick = { aspectWide = false }, label = { Text("1:1") })
+                    Spacer(Modifier.width(8.dp))
+                    FilterChip(selected = aspectWide, onClick = { aspectWide = true }, label = { Text("4:5") })
+                }
                 TabRow(
                     selectedTabIndex = if (isReel) 1 else 0,
                     containerColor = PureWhite,
@@ -252,7 +268,7 @@ fun CreatePostScreen(
                 }
 
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(260.dp),
+                    modifier = Modifier.fillMaxWidth().height(if (aspectWide) 320.dp else 260.dp),
                     shape = RoundedCornerShape(20.dp),
                     color = PearlAlabaster,
                     border = BorderStroke(1.dp, CoolBorder)
@@ -363,8 +379,9 @@ fun CreatePostScreen(
                         caption = it
                         postViewModel.clearMessages()
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("اكتب وصفاً أو تعليقاً...") },
+                    modifier = Modifier.fillMaxWidth().bringIntoViewRequester(captionRequester)
+                        .onFocusEvent { if (it.isFocused) scope.launch { captionRequester.bringIntoView() } },
+                    label = { Text(strings.captionHint) },
                     minLines = 4,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(

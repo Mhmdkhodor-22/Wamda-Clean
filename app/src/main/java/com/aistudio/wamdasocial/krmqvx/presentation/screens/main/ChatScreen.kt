@@ -56,6 +56,14 @@ import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
+import androidx.compose.foundation.ExperimentalFoundationApi
 
 private data class ChatMessage(
     val id: String = "",
@@ -64,6 +72,7 @@ private data class ChatMessage(
     val timestamp: Long = 0L
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatScreen(
     currentUser: User,
@@ -78,6 +87,9 @@ fun ChatScreen(
     var messageText by remember { mutableStateOf("") }
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     val listState = rememberLazyListState()
+    val strings = LocalAppStrings.current
+    val inputRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(chatId) {
         chatRef.set(
@@ -134,7 +146,7 @@ fun ChatScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PearlAlabaster)
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
@@ -144,7 +156,7 @@ fun ChatScreen(
                 modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null, tint = DeepCharcoalSlate) }
+                IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null, tint = MaterialTheme.colorScheme.onBackground) }
                 SubcomposeAsyncImage(
                     model = otherUser.profileImageUrl,
                     contentDescription = null,
@@ -153,8 +165,8 @@ fun ChatScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
-                    Text(otherUser.displayName.ifBlank { "مستخدم ومضة" }, color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
-                    Text("@${otherUser.username}", color = MutedCoolGray, fontSize = 12.sp)
+                    Text(otherUser.displayName.ifBlank { "@${otherUser.username}" }, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
+                    Text("@${otherUser.username}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
 
@@ -176,14 +188,14 @@ fun ChatScreen(
                                 bottomStart = if (isSender) 18.dp else 4.dp,
                                 bottomEnd = if (isSender) 4.dp else 18.dp
                             ),
-                            color = if (isSender) RoyalIndigo else PureWhite,
-                            border = if (isSender) null else BorderStroke(1.dp, CoolBorder),
+                            color = if (isSender) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                            border = if (isSender) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.widthIn(max = 280.dp)
                         ) {
                             Text(
                                 message.text,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                color = if (isSender) Color.White else DeepCharcoalSlate
+                                color = if (isSender) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -193,8 +205,8 @@ fun ChatScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(10.dp),
                 shape = RoundedCornerShape(24.dp),
-                color = PureWhite,
-                border = BorderStroke(1.dp, CoolBorder),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shadowElevation = 6.dp
             ) {
                 Row(
@@ -204,8 +216,9 @@ fun ChatScreen(
                     OutlinedTextField(
                         value = messageText,
                         onValueChange = { messageText = it },
-                        modifier = Modifier.weight(1f),
-                        placeholder = { Text("اكتب رسالة...") },
+                        modifier = Modifier.weight(1f).bringIntoViewRequester(inputRequester)
+                            .onFocusEvent { if (it.isFocused) scope.launch { inputRequester.bringIntoView() } },
+                        placeholder = { Text(strings.typeMessage) },
                         singleLine = true,
                         shape = RoundedCornerShape(18.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -222,7 +235,7 @@ fun ChatScreen(
                         shadowElevation = 10.dp
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Send, contentDescription = "إرسال", tint = Color.White)
+                            Icon(Icons.Default.Send, contentDescription = strings.send, tint = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
                 }

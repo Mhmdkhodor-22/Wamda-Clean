@@ -35,6 +35,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Info
@@ -45,7 +47,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -106,6 +107,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.aistudio.wamdasocial.krmqvx.R
 import com.aistudio.wamdasocial.krmqvx.core.preferences.WamdaPreferences
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 
 private enum class MainTab { HOME, EXPLORE, CREATE, REELS, PROFILE }
 
@@ -131,6 +133,7 @@ fun MainScreen(
     var showEditProfile by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showAccountSwitcher by remember { mutableStateOf(false) }
+    var showNotifications by remember { mutableStateOf(false) }
     var selectedUserId by remember { mutableStateOf<String?>(null) }
     var selectedChatUser by remember { mutableStateOf<User?>(null) }
     val context = LocalContext.current
@@ -143,13 +146,14 @@ fun MainScreen(
             showEditProfile ||
             showSettings ||
             showAccountSwitcher ||
+            showNotifications ||
             selectedChatUser != null ||
             selectedUserId != null
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PearlAlabaster)
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -202,7 +206,20 @@ fun MainScreen(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.MailOutline, contentDescription = stringResource(R.string.messages), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = LocalAppStrings.current.messages, tint = MaterialTheme.colorScheme.primary)
+                            Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(7.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        onClick = { showNotifications = true },
+                        modifier = Modifier.size(44.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.NotificationsNone, contentDescription = LocalAppStrings.current.notifications, tint = MaterialTheme.colorScheme.primary)
                             Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(7.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
                         }
                     }
@@ -352,6 +369,12 @@ fun MainScreen(
                 }
             )
         }
+        if (showNotifications && user != null) {
+            NotificationsScreen(
+                userId = user.id,
+                onClose = { showNotifications = false }
+            )
+        }
         if (selectedChatUser != null && user != null) {
             ChatScreen(
                 currentUser = user,
@@ -396,10 +419,10 @@ private fun HomeFeed(
             )
         }
         if (isLoading) {
-            item { Text("جارٍ تحميل الومضات...", modifier = Modifier.padding(16.dp), color = MutedSlate) }
+            item { Text(LocalAppStrings.current.loadingPosts, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         if (posts.isEmpty() && !isLoading) {
-            item { PlaceholderTab("لا توجد ومضات بعد", "كن أول من يشارك لحظة") }
+            item { PlaceholderTab(LocalAppStrings.current.noPosts, "") }
         }
         items(posts, key = { it.postId }) { post ->
             WamdaPostCard(
@@ -443,6 +466,7 @@ private fun ProfileTab(
     val user = resolvedUser ?: authState.currentUser
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+    val strings = LocalAppStrings.current
     val mediaCompressor = remember { MediaCompressor() }
     var avatarCompressedFile by remember { mutableStateOf<java.io.File?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -466,7 +490,7 @@ private fun ProfileTab(
                 val file = mediaCompressor.compressImage(context, selectedUri)
                     ?: mediaCompressor.copyRawStream(context, selectedUri)
                 if (file == null) {
-                    Toast.makeText(context, "تعذر معالجة صورة الحساب", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, strings.profileImageError, Toast.LENGTH_SHORT).show()
                     return@launch
                 }
                 avatarCompressedFile = file
@@ -492,16 +516,16 @@ private fun ProfileTab(
                     ) {
                         Text(
                             "\u200E@${user?.username.orEmpty()}",
-                            color = DeepCharcoalSlate,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         IconButton(onClick = onInbox) {
-                            Icon(Icons.Default.MailOutline, contentDescription = "صندوق الرسائل", tint = DeepCharcoalSlate)
+                            Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = LocalAppStrings.current.inbox, tint = MaterialTheme.colorScheme.onBackground)
                         }
                         IconButton(onClick = onSettings) {
-                            Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = DeepCharcoalSlate)
+                            Icon(Icons.Default.Settings, contentDescription = LocalAppStrings.current.settings, tint = MaterialTheme.colorScheme.onBackground)
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -515,42 +539,42 @@ private fun ProfileTab(
                         Spacer(modifier = Modifier.weight(1f))
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(user?.displayName?.ifBlank { "مستخدم ومضة" }.orEmpty(), color = DeepCharcoalSlate, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(user?.displayName?.ifBlank { "@${user?.username}" }.orEmpty(), color = MaterialTheme.colorScheme.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     if (!user?.bio.orEmpty().isBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(user?.bio.orEmpty(), color = DeepCharcoalSlate)
+                        Text(user?.bio.orEmpty(), color = MaterialTheme.colorScheme.onBackground)
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
                         onClick = onEditProfile,
                         modifier = Modifier.fillMaxWidth().height(46.dp),
                         shape = RoundedCornerShape(14.dp),
-                        color = PureWhite,
+                        color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, RoyalIndigo)
                     ) {
                         Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Edit, null, tint = RoyalIndigo)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("تعديل الملف الشخصي", color = RoyalIndigo, fontWeight = FontWeight.Bold)
+                            Text(LocalAppStrings.current.editProfile, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
-                        color = PureWhite,
-                        border = BorderStroke(1.dp, CoolBorder)
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(modifier = Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            ProfileStat(postCount, "المنشورات")
-                            ProfileStat(followers, "المتابعون")
-                            ProfileStat(following, "يتابع")
+                            ProfileStat(postCount, LocalAppStrings.current.posts)
+                            ProfileStat(followers, LocalAppStrings.current.followers)
+                            ProfileStat(following, LocalAppStrings.current.following)
                         }
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        ProfileTabButton("المنشورات", selectedTab == 0, Icons.Default.GridView) { selectedTab = 0 }
-                        ProfileTabButton("الريلز", selectedTab == 1, Icons.Default.Movie) { selectedTab = 1 }
+                        ProfileTabButton(LocalAppStrings.current.posts, selectedTab == 0, Icons.Default.GridView) { selectedTab = 0 }
+                        ProfileTabButton(LocalAppStrings.current.reels, selectedTab == 1, Icons.Default.Movie) { selectedTab = 1 }
                     }
                 }
             }
@@ -592,7 +616,7 @@ private fun SettingsMenuRow(
         enabled = onClick != null || trailing != null,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = PureWhite
+        color = MaterialTheme.colorScheme.surface
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp),
@@ -610,8 +634,8 @@ private fun SettingsMenuRow(
 @Composable
 fun ProfileStat(value: Int, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value.toString(), color = DeepCharcoalSlate, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = MutedCoolGray, fontSize = 12.sp)
+        Text(value.toString(), color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
 }
 
@@ -625,12 +649,12 @@ private fun RowScope.ProfileTabButton(
     Surface(
         onClick = onClick,
         modifier = Modifier.weight(1f).height(48.dp),
-        color = if (selected) IndigoContainer else PureWhite
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
     ) {
         Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = if (selected) RoyalIndigo else MutedCoolGray, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(label, color = if (selected) RoyalIndigo else MutedCoolGray, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+            Text(label, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
         }
     }
 }
@@ -645,16 +669,16 @@ fun MainEditProfileSheet(
     var username by remember { mutableStateOf(user.username) }
     var bio by remember { mutableStateOf(user.bio) }
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(24.dp), color = PureWhite) {
+        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
             Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("تعديل الملف الشخصي", color = DeepCharcoalSlate, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = displayName, onValueChange = { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الظاهر") }, singleLine = true)
-                OutlinedTextField(value = username, onValueChange = { username = it }, modifier = Modifier.fillMaxWidth(), label = { Text("@اسم المستخدم") }, singleLine = true)
-                OutlinedTextField(value = bio, onValueChange = { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نبذة عني") }, minLines = 3)
+                Text(LocalAppStrings.current.editProfile, color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = displayName, onValueChange = { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text(LocalAppStrings.current.displayName) }, singleLine = true)
+                OutlinedTextField(value = username, onValueChange = { username = it }, modifier = Modifier.fillMaxWidth(), label = { Text(LocalAppStrings.current.username) }, singleLine = true)
+                OutlinedTextField(value = bio, onValueChange = { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text(LocalAppStrings.current.bio) }, minLines = 3)
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = onDismiss) { Text("إلغاء", color = MutedCoolGray) }
+                    TextButton(onClick = onDismiss) { Text(LocalAppStrings.current.cancel, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Spacer(modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onSave(displayName, username, bio) }) { Text("حفظ", color = RoyalIndigo, fontWeight = FontWeight.Bold) }
+                    TextButton(onClick = { onSave(displayName, username, bio) }) { Text(LocalAppStrings.current.save, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
                 }
             }
         }
@@ -690,7 +714,6 @@ private fun ProfileAvatar(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(initial.toString(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 SubcomposeAsyncImage(
@@ -707,7 +730,7 @@ private fun ProfileAvatar(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(initial.toString(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                            Text(initial.toString(), color = MaterialTheme.colorScheme.onPrimary, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 )
@@ -720,7 +743,7 @@ private fun ProfileAvatar(
                 .clip(CircleShape),
             shape = CircleShape,
             color = RoyalIndigo,
-            border = BorderStroke(2.dp, PureWhite),
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
             shadowElevation = 6.dp,
             onClick = onClick
         ) {
@@ -728,7 +751,7 @@ private fun ProfileAvatar(
                 Icon(
                     Icons.Default.CameraAlt,
                     contentDescription = "تغيير صورة الملف الشخصي",
-                    tint = PureWhite,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -747,8 +770,8 @@ private fun FloatingBottomNavigation(
             .fillMaxWidth()
             .height(64.dp),
         shape = RoundedCornerShape(34.dp),
-        color = PureWhite,
-        border = BorderStroke(1.dp, CoolBorder),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 8.dp
     ) {
         Row(
@@ -756,11 +779,12 @@ private fun FloatingBottomNavigation(
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PillNavItem("الرئيسية", Icons.Default.Home, MainTab.HOME.ordinal, selectedTab, onTabSelected)
-            PillNavItem("استكشف", Icons.Default.Explore, MainTab.EXPLORE.ordinal, selectedTab, onTabSelected)
-            PillNavItem("إضافة", Icons.Default.Add, MainTab.CREATE.ordinal, selectedTab, onTabSelected)
-            PillNavItem("الريلز", Icons.Default.VideoLibrary, MainTab.REELS.ordinal, selectedTab, onTabSelected)
-            PillNavItem("حسابي", Icons.Default.Person, MainTab.PROFILE.ordinal, selectedTab, onTabSelected)
+            val strings = LocalAppStrings.current
+            PillNavItem(strings.home, Icons.Default.Home, MainTab.HOME.ordinal, selectedTab, onTabSelected)
+            PillNavItem(strings.explore, Icons.Default.Explore, MainTab.EXPLORE.ordinal, selectedTab, onTabSelected)
+            PillNavItem(strings.create, Icons.Default.Add, MainTab.CREATE.ordinal, selectedTab, onTabSelected)
+            PillNavItem(strings.reels, Icons.Default.VideoLibrary, MainTab.REELS.ordinal, selectedTab, onTabSelected)
+            PillNavItem(strings.profile, Icons.Default.Person, MainTab.PROFILE.ordinal, selectedTab, onTabSelected)
         }
     }
 }
@@ -796,7 +820,7 @@ private fun RowScope.PillNavItem(
                         CircleShape
                     )
             ) {
-                Icon(Icons.Default.Add, contentDescription = label, tint = Color.White)
+                Icon(Icons.Default.Add, contentDescription = label, tint = MaterialTheme.colorScheme.onPrimary)
             }
         }
     } else {

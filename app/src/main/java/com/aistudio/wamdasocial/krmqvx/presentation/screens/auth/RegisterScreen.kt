@@ -69,6 +69,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.aistudio.wamdasocial.krmqvx.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.MaterialTheme
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -287,8 +289,8 @@ fun RegisterScreen(
                         enabled = !state.isLoading,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                         shape = RoundedCornerShape(18.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxSize(),
@@ -297,7 +299,7 @@ fun RegisterScreen(
                         ) {
                             Text("G", color = Color(0xFF4285F4), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 20.sp)
                             Spacer(modifier = Modifier.width(10.dp))
-                            Text("المتابعة باستخدام Google", color = Color(0xFF111827), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                            Text(LocalAppStrings.current.continueGoogle, color = MaterialTheme.colorScheme.onSurface, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                         }
                     }
                     TextButton(

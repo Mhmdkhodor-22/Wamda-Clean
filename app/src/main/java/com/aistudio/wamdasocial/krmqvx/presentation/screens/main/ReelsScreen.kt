@@ -41,6 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -73,12 +78,20 @@ fun ReelsScreen(
     onComments: (Post) -> Unit,
     onCreateReel: () -> Unit
 ) {
+    val view = LocalView.current
+    SideEffect {
+        val activity = view.context as? android.app.Activity
+        activity?.window?.let { window ->
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = false
+        }
+    }
     val items = reels.filter { it.isReel && it.videoUrl.isNotBlank() }
     if (items.isEmpty()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PearlAlabaster)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
             contentAlignment = Alignment.Center
@@ -86,7 +99,7 @@ fun ReelsScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(28.dp),
                 shape = RoundedCornerShape(28.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 border = androidx.compose.foundation.BorderStroke(1.dp, CoolBorder),
                 shadowElevation = 12.dp
             ) {
@@ -98,7 +111,7 @@ fun ReelsScreen(
                     Surface(
                         modifier = Modifier.size(84.dp),
                         shape = CircleShape,
-                        color = Color(0xFFEEF2FF),
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         shadowElevation = 16.dp
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -110,7 +123,8 @@ fun ReelsScreen(
                             )
                         }
                     }
-                    Text("لا توجد ريلز بعد", color = Color(0xFF111827), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    val strings = LocalAppStrings.current
+                    Text(if (LocalAppStrings.current == com.aistudio.wamdasocial.krmqvx.core.localization.ArabicAppStrings) "لا توجد ريلز بعد" else "No Reels yet", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Surface(
                         onClick = onCreateReel,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -123,9 +137,10 @@ fun ReelsScreen(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.White)
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("انشر أول ريلز لك ⚡", color = Color.White, fontWeight = FontWeight.Bold)
+                            val strings = LocalAppStrings.current
+                            Text(if (strings.brandArabic == "ومضة") "انشر أول ريلز لك ⚡" else "Share your first Reel ⚡", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -135,7 +150,7 @@ fun ReelsScreen(
     }
     val pagerState = rememberPagerState(pageCount = { items.size })
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim)) {
         VerticalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
@@ -168,6 +183,7 @@ private fun ReelPage(
     onComments: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     var muted by remember { mutableStateOf(false) }
     var showMuteIndicator by remember { mutableStateOf(false) }
     val exoPlayer = remember(post.postId) {
@@ -219,7 +235,7 @@ private fun ReelPage(
                     Icon(
                         if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -234,15 +250,15 @@ private fun ReelPage(
                 SubcomposeAsyncImage(
                     model = post.authorAvatarUrl,
                     contentDescription = null,
-                    modifier = Modifier.size(38.dp).background(Color.White, CircleShape),
+                    modifier = Modifier.size(38.dp).background(MaterialTheme.colorScheme.onPrimary, CircleShape),
                     contentScale = ContentScale.Crop
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("\u200E@${post.authorUsername.ifBlank { "wamda" }}", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("\u200E@${post.authorUsername.ifBlank { "wamda" }}", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
             Text(
                 post.caption.ifBlank { "لحظة ومضة جديدة ⚡" },
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 fontSize = 14.sp,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
@@ -257,12 +273,12 @@ private fun ReelPage(
             ReelAction(
                 icon = if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                 label = "${post.likesCount}",
-                tint = if (liked) SunsetCoralAmber else Color.White,
+                tint = if (liked) SunsetCoralAmber else MaterialTheme.colorScheme.onPrimary,
                 onClick = onLike
             )
-            ReelAction(Icons.Default.Comment, "${post.commentsCount}", Color.White, onComments)
-            ReelAction(Icons.Default.Share, "مشاركة", Color.White) {
-                Toast.makeText(context, "مشاركة اللحظة قريبًا", Toast.LENGTH_SHORT).show()
+            ReelAction(Icons.Default.Comment, "${post.commentsCount}", MaterialTheme.colorScheme.onPrimary, onComments)
+            ReelAction(Icons.Default.Share, strings.share, MaterialTheme.colorScheme.onPrimary) {
+                Toast.makeText(context, if (strings.brandArabic == "ومضة") "مشاركة اللحظة قريبًا" else "Moment sharing coming soon", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -279,13 +295,13 @@ private fun ReelAction(
         Surface(
             modifier = Modifier.size(48.dp).clickable(onClick = onClick),
             shape = CircleShape,
-            color = Color(0xAA111827),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66FFFFFF))
+            color = MaterialTheme.colorScheme.scrim,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = label, tint = tint)
             }
         }
-        Text(label, color = Color.White, fontSize = 11.sp)
+        Text(label, color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp)
     }
 }

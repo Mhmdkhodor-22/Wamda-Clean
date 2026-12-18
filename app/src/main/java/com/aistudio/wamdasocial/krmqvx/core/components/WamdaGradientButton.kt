@@ -9,6 +9,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -52,7 +53,7 @@ fun WamdaGradientButton(
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
-            contentColor = Color.White,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             disabledContainerColor = CoolBorder,
             disabledContentColor = Color(0xFF9CA3AF)
         )
@@ -64,7 +65,7 @@ fun WamdaGradientButton(
                 CircularProgressIndicator(
                     modifier = Modifier.height(18.dp).width(18.dp),
                     strokeWidth = 2.dp,
-                    color = if (enabled) Color.White else Color(0xFF9CA3AF)
+                    color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }

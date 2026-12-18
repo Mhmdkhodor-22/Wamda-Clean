@@ -25,7 +25,9 @@ private val WamdaDarkColors = darkColorScheme(
     onSurface = Color(0xFFF8FAFC),
     surfaceVariant = Color(0xFF334155),
     onSurfaceVariant = Color(0xFFCBD5E1),
-    outline = Color(0xFF334155)
+    outline = Color(0xFF334155),
+    surfaceContainer = Color(0xFF1E293B),
+    outlineVariant = Color(0xFF334155)
 )
 
 private val WamdaLightColors = lightColorScheme(
@@ -43,12 +45,15 @@ private val WamdaLightColors = lightColorScheme(
     onSurface = DeepCharcoalSlate,
     surfaceVariant = PureWhite,
     onSurfaceVariant = MutedCoolGray,
-    outline = Color(0xFFE5E7EB)
+    outline = Color(0xFFE5E7EB),
+    surfaceContainer = PureWhite,
+    outlineVariant = Color(0xFFE5E7EB)
 )
 
 @Composable
 fun WamdaTheme(
     darkTheme: Boolean = false,
+    fullScreenMedia: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) WamdaDarkColors else WamdaLightColors
@@ -57,8 +62,8 @@ fun WamdaTheme(
         SideEffect {
             val window = (view.context as Activity).window
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !darkTheme
-                isAppearanceLightNavigationBars = !darkTheme
+                isAppearanceLightStatusBars = if (fullScreenMedia) false else !darkTheme
+                isAppearanceLightNavigationBars = if (fullScreenMedia) false else !darkTheme
             }
         }
     }

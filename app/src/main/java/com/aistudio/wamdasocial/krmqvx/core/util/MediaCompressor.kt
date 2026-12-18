@@ -37,10 +37,19 @@ class MediaCompressor {
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
 
             val decodeOptions = BitmapFactory.Options().apply {
-                inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 1080)
+                inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 1440)
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
+            val decoded = softwareBitmap?.let { source ->
+                val longest = maxOf(source.width, source.height)
+                if (longest <= 1440) source
+                else Bitmap.createScaledBitmap(
+                    source,
+                    if (source.width >= source.height) 1440 else (source.width * 1440f / source.height).toInt().coerceAtLeast(1),
+                    if (source.height >= source.width) 1440 else (source.height * 1440f / source.width).toInt().coerceAtLeast(1),
+                    true
+                ).also { if (it !== source) source.recycle() }
+            } ?: context.contentResolver.openInputStream(uri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, decodeOptions)
             } ?: return@withContext null
 
@@ -56,7 +65,7 @@ class MediaCompressor {
 
             val file = File(context.cacheDir, "wamda_image_${System.currentTimeMillis()}.jpg")
             FileOutputStream(file).use { output ->
-                rotated.compress(Bitmap.CompressFormat.JPEG, 80, output)
+                rotated.compress(Bitmap.CompressFormat.JPEG, 90, output)
             }
             if (rotated !== decoded) rotated.recycle()
             else rotated.recycle()
@@ -71,7 +80,7 @@ class MediaCompressor {
     suspend fun compressBitmap(context: Context, bitmap: Bitmap): File? = withContext(Dispatchers.IO) {
         try {
             val longestSide = maxOf(bitmap.width, bitmap.height)
-            val scale = if (longestSide > 1080) 1080f / longestSide else 1f
+            val scale = if (longestSide > 1440) 1440f / longestSide else 1f
             val scaled = if (scale < 1f) {
                 Bitmap.createScaledBitmap(
                     bitmap,
@@ -83,7 +92,7 @@ class MediaCompressor {
 
             val file = File(context.cacheDir, "wamda_camera_${System.currentTimeMillis()}.jpg")
             FileOutputStream(file).use { output ->
-                scaled.compress(Bitmap.CompressFormat.JPEG, 80, output)
+                scaled.compress(Bitmap.CompressFormat.JPEG, 90, output)
             }
             if (scaled !== bitmap) scaled.recycle()
             file.takeIf { it.length() > 0 }

@@ -18,6 +18,9 @@ import androidx.core.os.LocaleListCompat
 import com.aistudio.wamdasocial.krmqvx.presentation.navigation.AppNavigation
 import com.aistudio.wamdasocial.krmqvx.core.theme.WamdaTheme
 import com.aistudio.wamdasocial.krmqvx.core.preferences.WamdaPreferences
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
+import com.aistudio.wamdasocial.krmqvx.core.localization.ArabicAppStrings
+import com.aistudio.wamdasocial.krmqvx.core.localization.EnglishAppStrings
 
 class MainActivity : ComponentActivity() {
     private var themeMode by mutableStateOf("system")
@@ -37,9 +40,10 @@ class MainActivity : ComponentActivity() {
             val darkTheme = themeMode == "dark" ||
                 (themeMode == "system" && (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
             WamdaTheme(darkTheme = darkTheme) {
-                CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                    AppNavigation()
-                }
+                CompositionLocalProvider(
+                    LocalAppStrings provides if (language == "ar") ArabicAppStrings else EnglishAppStrings,
+                    LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+                ) { AppNavigation() }
             }
         }
     }

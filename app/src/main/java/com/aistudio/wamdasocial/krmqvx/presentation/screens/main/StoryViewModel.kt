@@ -39,10 +39,17 @@ class StoryViewModel(
         }
     }
 
-    fun createStory(user: User, imageBytes: ByteArray) {
+    fun createStory(user: User, imageBytes: ByteArray, caption: String = "", textOverlay: String = "", filter: String = "original") {
         viewModelScope.launch {
             _uiState.update { it.copy(isPublishing = true, errorMessage = null, successMessage = null) }
-            val story = Story(userId = user.id, username = user.username, userAvatarUrl = user.profileImageUrl)
+            val story = Story(
+                userId = user.id,
+                username = user.username,
+                userAvatarUrl = user.profileImageUrl,
+                caption = caption,
+                textOverlay = textOverlay,
+                filter = filter
+            )
             when (val result = repository.createStory(story, imageBytes)) {
                 is Resource.Success -> _uiState.update { it.copy(isPublishing = false, successMessage = "تم نشر اللحظة") }
                 is Resource.Error -> _uiState.update { it.copy(isPublishing = false, errorMessage = result.message) }

@@ -18,11 +18,20 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.R
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
+import androidx.compose.foundation.ExperimentalFoundationApi
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun EditProfileScreen(
     user: User,
     onCancel: () -> Unit,
@@ -34,6 +43,7 @@ fun EditProfileScreen(
     var specialty by remember(user) { mutableStateOf(user.specialty) }
     var website by remember(user) { mutableStateOf(user.website) }
     var contact by remember(user) { mutableStateOf(user.contactNumber) }
+    val strings = LocalAppStrings.current
 
     Scaffold(
         topBar = {
@@ -41,12 +51,12 @@ fun EditProfileScreen(
                 modifier = Modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                TextButton(onClick = onCancel) { Text(strings.cancel, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Spacer(Modifier.weight(1f))
-                Text(stringResource(R.string.edit_profile), fontWeight = FontWeight.Bold)
+                Text(strings.editProfile, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { onSave(displayName, username, bio, specialty, website, contact) }) {
-                    Text(stringResource(R.string.save), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(strings.save, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -69,35 +79,39 @@ fun EditProfileScreen(
                 } else {
                     SubcomposeAsyncImage(
                         model = user.profileImageUrl,
-                        contentDescription = stringResource(R.string.profile_image),
+                        contentDescription = strings.profileImageError,
                         modifier = Modifier.fillMaxSize().padding(4.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop
                     )
                 }
             }
 
-            RichProfileField(displayName, { displayName = it }, R.string.display_name)
-            RichProfileField(username, { username = it.removePrefix("@") }, R.string.username)
-            RichProfileField(bio, { bio = it }, R.string.bio, minLines = 3)
-            RichProfileField(specialty, { specialty = it }, R.string.specialty_title)
-            RichProfileField(website, { website = it }, R.string.website_social_link)
-            RichProfileField(contact, { contact = it }, R.string.contact_number)
+            RichProfileField(displayName, { displayName = it }, strings.displayName)
+            RichProfileField(username, { username = it.removePrefix("@") }, strings.username)
+            RichProfileField(bio, { bio = it }, strings.bio, minLines = 3)
+            RichProfileField(specialty, { specialty = it }, strings.specialty)
+            RichProfileField(website, { website = it }, strings.website)
+            RichProfileField(contact, { contact = it }, strings.contactNumber)
         }
     }
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun RichProfileField(
     value: String,
     onValueChange: (String) -> Unit,
-    labelRes: Int,
+    label: String,
     minLines: Int = 1
 ) {
+    val requester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(labelRes)) },
+        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester)
+            .onFocusEvent { if (it.isFocused) scope.launch { requester.bringIntoView() } },
+        label = { Text(label) },
         minLines = minLines,
         shape = RoundedCornerShape(16.dp)
     )

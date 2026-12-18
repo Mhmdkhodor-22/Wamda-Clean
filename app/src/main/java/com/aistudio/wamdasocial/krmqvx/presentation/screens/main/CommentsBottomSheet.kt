@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,7 +55,7 @@ fun CommentsBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -62,7 +64,7 @@ fun CommentsBottomSheet(
                 .imePadding()
                 .padding(horizontal = 16.dp)
         ) {
-            Text("التعليقات", color = Color(0xFF111827), fontWeight = FontWeight.Bold)
+            Text(LocalAppStrings.current.comments, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             LazyColumn(
                 modifier = Modifier.weight(1f).padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)

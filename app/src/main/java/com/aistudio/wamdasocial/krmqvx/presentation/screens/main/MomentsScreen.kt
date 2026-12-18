@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +34,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -107,7 +115,7 @@ fun MomentsStrip(
                         ) {}
                     }
                     Spacer(modifier = Modifier.height(5.dp))
-                    Text("أضف لحظة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(LocalAppStrings.current.addMoment, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
             items(stories, key = { it.id }) { story ->
@@ -149,6 +157,13 @@ fun StoryViewerScreen(
     storyViewModel: StoryViewModel,
     onClose: () -> Unit
 ) {
+    val view = LocalView.current
+    SideEffect {
+        val activity = view.context as? android.app.Activity
+        activity?.window?.let { window ->
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+        }
+    }
     val context = LocalContext.current
     var index by remember(initialIndex) { mutableIntStateOf(initialIndex) }
     var paused by remember { mutableStateOf(false) }
@@ -165,7 +180,7 @@ fun StoryViewerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.scrim)
             .statusBarsPadding()
             .pointerInput(index) {
                 detectTapGestures(
@@ -213,10 +228,10 @@ fun StoryViewerScreen(
                     contentScale = ContentScale.Crop
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("\u200E@${story.username.ifBlank { "wamda" }}", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("\u200E@${story.username.ifBlank { "wamda" }}", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.White)
+                    Icon(Icons.Default.Close, contentDescription = com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings.current.close, tint = MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }
@@ -230,7 +245,7 @@ fun StoryViewerScreen(
             border = BorderStroke(1.dp, Color(0x66FFFFFF))
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text("أرسل رداً أو ومضة ⚡", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(LocalAppStrings.current.sendReply, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -242,12 +257,24 @@ fun CreateStoryScreen(
     user: User,
     onClose: () -> Unit
 ) {
+    val view = LocalView.current
+    SideEffect {
+        val activity = view.context as? android.app.Activity
+        activity?.window?.let { window ->
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+        }
+    }
     val context = LocalContext.current
     val state by storyViewModel.uiState.collectAsState()
+    val strings = com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings.current
     var previewUri by remember { mutableStateOf<Uri?>(null) }
     var cameraBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var bytes by remember { mutableStateOf<ByteArray?>(null) }
     var compressedFile by remember { mutableStateOf<File?>(null) }
+    var textOverlay by remember { mutableStateOf("") }
+    var showTextOverlay by remember { mutableStateOf(false) }
+    var selectedFilter by remember { mutableStateOf("original") }
+    var selectedEmoji by remember { mutableStateOf("") }
     val mediaCompressor = remember { MediaCompressor() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
@@ -305,14 +332,14 @@ fun CreateStoryScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         if (previewUri != null) {
             SubcomposeAsyncImage(model = previewUri, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else if (cameraBitmap != null) {
             androidx.compose.foundation.Image(cameraBitmap!!.asImageBitmap(), null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("اختر لحظة جديدة", color = PureWhite, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text(strings.chooseMoment, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 Spacer(modifier = Modifier.height(24.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
@@ -322,36 +349,36 @@ fun CreateStoryScreen(
                         onClick = { gallery.launch("image/*") },
                         modifier = Modifier.weight(1f).height(150.dp),
                         shape = RoundedCornerShape(24.dp),
-                        color = PureWhite
+                        color = MaterialTheme.colorScheme.surface
                     ) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Surface(modifier = Modifier.size(58.dp), shape = CircleShape, color = Color(0xFFEEF2FF)) {
+                            Surface(modifier = Modifier.size(58.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                                 Icon(Icons.Default.Add, null, tint = RoyalIndigo, modifier = Modifier.padding(16.dp))
                             }
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("اختيار من المعرض", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
+                            Text(strings.gallery, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         }
                     }
                     Surface(
                         onClick = { camera.launch(null) },
                         modifier = Modifier.weight(1f).height(150.dp),
                         shape = RoundedCornerShape(24.dp),
-                        color = SunsetCoralAmber
+                        color = MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Surface(modifier = Modifier.size(58.dp), shape = CircleShape, color = Color(0x33FFFFFF)) {
-                                Icon(Icons.Default.CameraAlt, null, tint = PureWhite, modifier = Modifier.padding(16.dp))
+                            Surface(modifier = Modifier.size(58.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondary) {
+                                Icon(Icons.Default.CameraAlt, null, tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.padding(16.dp))
                             }
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("التقاط بالكاميرا", color = PureWhite, fontWeight = FontWeight.Bold)
+                            Text(strings.camera, color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -362,18 +389,55 @@ fun CreateStoryScreen(
             compressedFile = null
             onClose()
         }, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-            Icon(Icons.Default.Close, null, tint = Color.White)
+            Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.onPrimary)
         }
         if (bytes != null) {
-            WamdaGradientButton(
-                text = if (state.isPublishing) "جارِ ضغط ورفع الوسائط..." else "نشر اللحظة",
-                enabled = !state.isPublishing,
-                loading = state.isPublishing,
-                onClick = {
-                    storyViewModel.createStory(user, bytes!!)
-                },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(18.dp)
-            )
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (showTextOverlay) {
+                    OutlinedTextField(
+                        value = textOverlay,
+                        onValueChange = { textOverlay = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(strings.textOverlay) },
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    listOf("Aa", "🔥", "✨", "❤️").forEach { item ->
+                        Surface(
+                            onClick = { if (item == "Aa") showTextOverlay = true else selectedEmoji = item },
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Text(item, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("original", "warm", "cool", "vivid").forEach { filter ->
+                        FilterChip(
+                            selected = selectedFilter == filter,
+                            onClick = { selectedFilter = filter },
+                            label = { Text(filter) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                WamdaGradientButton(
+                    text = if (state.isPublishing) strings.loadingPosts else strings.shareMoment,
+                    enabled = !state.isPublishing,
+                    loading = state.isPublishing,
+                    onClick = {
+                        val overlay = listOf(textOverlay, selectedEmoji).filter { it.isNotBlank() }.joinToString(" ")
+                        storyViewModel.createStory(user, bytes!!, textOverlay = overlay, filter = selectedFilter)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

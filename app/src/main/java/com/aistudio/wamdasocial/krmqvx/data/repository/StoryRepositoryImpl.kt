@@ -29,7 +29,7 @@ class StoryRepositoryImpl : StoryRepository {
             return@callbackFlow
         }
         val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-        val listener = db.collection("stories")
+        val listener = db.collection("moments")
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
@@ -46,6 +46,9 @@ class StoryRepositoryImpl : StoryRepository {
                         mediaUrl = document.getString("mediaUrl").orEmpty(),
                         createdAt = createdAt,
                         expiresAt = document.getLong("expiresAt") ?: createdAt + 24 * 60 * 60 * 1000L,
+                        caption = document.getString("caption").orEmpty(),
+                        textOverlay = document.getString("textOverlay").orEmpty(),
+                        filter = document.getString("filter") ?: "original",
                         viewersList = (document.get("viewersList") as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
                     )
                 }.orEmpty()
@@ -75,6 +78,17 @@ class StoryRepositoryImpl : StoryRepository {
                 "expiresAt" to created.expiresAt,
                 "viewersList" to emptyList<String>()
             )).await()
+            db.collection("moments").document(document.id).set(mapOf(
+                "userId" to created.userId,
+                "username" to created.username,
+                "userAvatarUrl" to created.userAvatarUrl,
+                "mediaUrl" to created.mediaUrl,
+                "caption" to created.caption,
+                "textOverlay" to created.textOverlay,
+                "filter" to created.filter,
+                "createdAt" to created.createdAt,
+                "expiresAt" to created.expiresAt
+            )).await()
             Resource.Success(created)
         } catch (error: Exception) {
             Resource.Error(error.message ?: "تعذر نشر اللحظة")
@@ -87,6 +101,8 @@ class StoryRepositoryImpl : StoryRepository {
             db.collection("stories").document(storyId)
                 .update("viewersList", com.google.firebase.firestore.FieldValue.arrayUnion(userId))
                 .await()
+            db.collection("moments").document(storyId)
+                .update("viewersList", com.google.firebase.firestore.FieldValue.arrayUnion(userId))
             Resource.Success(Unit)
         } catch (error: Exception) {
             Resource.Error(error.message ?: "تعذر تحديث اللحظة")

@@ -71,6 +71,8 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import androidx.compose.material3.MaterialTheme
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 
 @Composable
 fun LoginScreen(
@@ -158,7 +160,7 @@ fun LoginScreen(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text("W", color = androidx.compose.ui.graphics.Color.White, fontSize = 40.sp, fontWeight = FontWeight.Black)
+                Text("W", color = MaterialTheme.colorScheme.onPrimary, fontSize = 40.sp, fontWeight = FontWeight.Black)
             }
             Spacer(modifier = Modifier.height(20.dp))
             Text(
@@ -244,8 +246,8 @@ fun LoginScreen(
                         enabled = !state.isLoading,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                         shape = RoundedCornerShape(18.dp),
-                        color = androidx.compose.ui.graphics.Color.White,
-                        border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFFE5E7EB))
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxSize(),
@@ -260,8 +262,8 @@ fun LoginScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "المتابعة باستخدام Google",
-                                color = androidx.compose.ui.graphics.Color(0xFF111827),
+                                text = LocalAppStrings.current.continueGoogle,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }

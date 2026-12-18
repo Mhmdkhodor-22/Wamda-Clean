@@ -21,6 +21,7 @@ import androidx.core.os.LocaleListCompat
 import com.aistudio.wamdasocial.krmqvx.R
 import com.aistudio.wamdasocial.krmqvx.core.preferences.WamdaPreferences
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 
 @Composable
 fun SettingsScreen(
@@ -31,6 +32,7 @@ fun SettingsScreen(
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val preferences = remember(context) { WamdaPreferences(context) }
     var themeMode by remember { mutableStateOf(preferences.themeMode) }
     var language by remember { mutableStateOf(preferences.language) }
@@ -45,9 +47,9 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.close)) }
+                IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, contentDescription = strings.close) }
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(strings.settings, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
         }
     ) { padding ->
@@ -55,39 +57,39 @@ fun SettingsScreen(
             modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SettingsSectionTitle(R.string.accounts_switching)
+            SettingsSectionTitle(strings.accountsSwitching)
             SettingsSurface(onClick = onAccountSwitcher) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.current_account), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(strings.accountsSwitching, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(user?.displayName?.ifBlank { user.username }.orEmpty(), fontWeight = FontWeight.Bold)
                 }
-                Text(stringResource(R.string.switch_add_account), color = MaterialTheme.colorScheme.primary)
+                Text(strings.switchAddAccount, color = MaterialTheme.colorScheme.primary)
             }
 
-            SettingsSectionTitle(R.string.appearance_language)
+            SettingsSectionTitle(strings.appearanceLanguage)
             SettingsSurface {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.theme_mode), fontWeight = FontWeight.Bold)
+                    Text(strings.themeMode, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemeChoiceButton(themeMode == "light", R.string.theme_light) {
+                        ThemeChoiceButton(themeMode == "light", strings.themeLight) {
                             themeMode = "light"; preferences.themeMode = "light"; (context as? Activity)?.recreate()
                         }
-                        ThemeChoiceButton(themeMode == "dark", R.string.theme_dark) {
+                        ThemeChoiceButton(themeMode == "dark", strings.themeDark) {
                             themeMode = "dark"; preferences.themeMode = "dark"; (context as? Activity)?.recreate()
                         }
-                        ThemeChoiceButton(themeMode == "system", R.string.theme_system) {
+                        ThemeChoiceButton(themeMode == "system", strings.themeSystem) {
                             themeMode = "system"; preferences.themeMode = "system"; (context as? Activity)?.recreate()
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.app_language), fontWeight = FontWeight.Bold)
+                    Text(strings.appLanguage, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemeChoiceButton(language == "ar", R.string.language_arabic) {
+                        ThemeChoiceButton(language == "ar", strings.arabic) {
                             language = "ar"; preferences.language = "ar"
                             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
                             (context as? Activity)?.recreate()
                         }
-                        ThemeChoiceButton(language == "en", R.string.language_english) {
+                        ThemeChoiceButton(language == "en", strings.english) {
                             language = "en"; preferences.language = "en"
                             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
                             (context as? Activity)?.recreate()
@@ -96,24 +98,24 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsSectionTitle(R.string.privacy_security)
-            SettingsToggle(privateAccount, R.string.private_account) { privateAccount = it }
-            SettingsToggle(activityStatus, R.string.activity_status) { activityStatus = it }
-            SettingsToggle(notifications, R.string.app_notifications) { notifications = it }
+            SettingsSectionTitle(strings.privacySecurity)
+            SettingsToggle(privateAccount, strings.privateAccount) { privateAccount = it }
+            SettingsToggle(activityStatus, strings.activityStatus) { activityStatus = it }
+            SettingsToggle(notifications, strings.appNotifications) { notifications = it }
             SettingsSurface(onClick = onChangePassword) {
-                Text(stringResource(R.string.change_password), modifier = Modifier.weight(1f))
+                Text(strings.changePassword, modifier = Modifier.weight(1f))
                 Icon(Icons.Default.ChevronRight, contentDescription = null)
             }
 
-            SettingsSectionTitle(R.string.about_sign_out)
+            SettingsSectionTitle(strings.aboutSignOut)
             SettingsSurface {
-                Text(stringResource(R.string.app_name), modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.app_version), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(strings.brandArabic, modifier = Modifier.weight(1f))
+                Text(strings.appVersion, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SettingsSurface(onClick = { showSignOut = true }) {
                 Icon(Icons.Default.ExitToApp, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                Text(strings.signOut, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -121,28 +123,28 @@ fun SettingsScreen(
     if (showSignOut) {
         AlertDialog(
             onDismissRequest = { showSignOut = false },
-            title = { Text(stringResource(R.string.sign_out)) },
-            text = { Text(stringResource(R.string.sign_out_confirm)) },
-            confirmButton = { TextButton(onClick = { showSignOut = false; onSignOut() }) { Text(stringResource(R.string.yes_sign_out), color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { showSignOut = false }) { Text(stringResource(R.string.cancel)) } }
+            title = { Text(strings.signOut) },
+            text = { Text(strings.signOutConfirm) },
+            confirmButton = { TextButton(onClick = { showSignOut = false; onSignOut() }) { Text(strings.yesSignOut, color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { showSignOut = false }) { Text(strings.cancel) } }
         )
     }
 }
 
 @Composable
-private fun SettingsSectionTitle(resourceId: Int) {
-    Text(stringResource(resourceId), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+private fun SettingsSectionTitle(title: String) {
+    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 }
 
 @Composable
-private fun ThemeChoiceButton(selected: Boolean, labelRes: Int, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(stringResource(labelRes)) })
+private fun ThemeChoiceButton(selected: Boolean, label: String, onClick: () -> Unit) {
+    FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
 }
 
 @Composable
-private fun SettingsToggle(checked: Boolean, labelRes: Int, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingsToggle(checked: Boolean, label: String, onCheckedChange: (Boolean) -> Unit) {
     SettingsSurface {
-        Text(stringResource(labelRes), modifier = Modifier.weight(1f))
+        Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

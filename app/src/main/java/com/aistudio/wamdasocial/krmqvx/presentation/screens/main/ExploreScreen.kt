@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,15 +87,15 @@ fun ExploreScreen(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("ابحث عن اسم أو @username") },
+                placeholder = { Text(LocalAppStrings.current.searchUsers) },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = RoyalIndigo) },
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = PureWhite,
-                    unfocusedContainerColor = PureWhite,
-                    focusedBorderColor = RoyalIndigo,
-                    unfocusedBorderColor = CoolBorder
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                 )
             )
         }
@@ -108,8 +110,8 @@ fun ExploreScreen(
                             onClick = { onOpenProfile(user.id) },
                             modifier = Modifier.width(170.dp).height(84.dp),
                             shape = RoundedCornerShape(18.dp),
-                            color = PureWhite,
-                            border = BorderStroke(1.dp, CoolBorder)
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -123,8 +125,8 @@ fun ExploreScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(user.displayName.ifBlank { "مستخدم ومضة" }, color = DeepCharcoalSlate, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
-                                    Text("@${user.username}", color = MutedCoolGray, fontSize = 12.sp, maxLines = 1)
+                                    Text(user.displayName.ifBlank { "@${user.username}" }, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                                    Text("@${user.username}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
                                 }
                             }
                         }
@@ -146,11 +148,11 @@ fun ExploreScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     shape = RoundedCornerShape(20.dp),
-                    color = PureWhite,
-                    border = BorderStroke(1.dp, CoolBorder)
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("لا توجد منشورات عامة بعد", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
+                        Text(LocalAppStrings.current.noPosts, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     }
                 }
             }

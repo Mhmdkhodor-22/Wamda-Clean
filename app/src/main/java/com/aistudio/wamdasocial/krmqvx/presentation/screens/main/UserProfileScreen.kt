@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -100,7 +102,7 @@ fun UserProfileScreen(
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
             item {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null, tint = DeepCharcoalSlate) }
+                    IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null, tint = MaterialTheme.colorScheme.onBackground) }
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
@@ -113,23 +115,24 @@ fun UserProfileScreen(
                         contentScale = ContentScale.Crop
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text(user.displayName.ifBlank { "مستخدم ومضة" }, color = DeepCharcoalSlate, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("@${user.username}", color = MutedCoolGray)
+                    val strings = LocalAppStrings.current
+                    Text(user.displayName.ifBlank { "@${user.username}" }, color = MaterialTheme.colorScheme.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("@${user.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (user.bio.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(user.bio, color = DeepCharcoalSlate)
+                        Text(user.bio, color = MaterialTheme.colorScheme.onBackground)
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
-                        color = PureWhite,
-                        border = BorderStroke(1.dp, CoolBorder)
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(modifier = Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            ProfileStat(userPosts.size, "المنشورات")
-                            ProfileStat(followers, "المتابعون")
-                            ProfileStat(followingCount, "يتابع")
+                            ProfileStat(userPosts.size, strings.posts)
+                            ProfileStat(followers, strings.followers)
+                            ProfileStat(followingCount, strings.following)
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -138,24 +141,24 @@ fun UserProfileScreen(
                             onClick = ::toggleFollow,
                             modifier = Modifier.weight(1f).height(48.dp),
                             shape = RoundedCornerShape(14.dp),
-                            color = if (following) PureWhite else RoyalIndigo,
+                            color = if (following) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                             border = if (following) BorderStroke(1.dp, RoyalIndigo) else null
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text(if (following) "تتابعه" else "متابعة", color = if (following) RoyalIndigo else PureWhite, fontWeight = FontWeight.Bold)
+                                Text(if (following) strings.following else strings.followers, color = if (following) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
                             }
                         }
                         Surface(
                             onClick = { onMessage(user) },
                             modifier = Modifier.weight(1f).height(48.dp),
                             shape = RoundedCornerShape(14.dp),
-                            color = PureWhite,
-                            border = BorderStroke(1.dp, CoolBorder)
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.MailOutline, null, tint = RoyalIndigo)
+                                Icon(Icons.Rounded.ChatBubbleOutline, null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("مراسلة", color = RoyalIndigo, fontWeight = FontWeight.Bold)
+                                Text(strings.messages, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
