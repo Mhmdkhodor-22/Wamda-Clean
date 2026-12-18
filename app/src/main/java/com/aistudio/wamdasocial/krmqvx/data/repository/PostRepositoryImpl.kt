@@ -16,7 +16,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.BufferedReader
-import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -223,9 +222,20 @@ class PostRepositoryImpl : PostRepository {
                 output.writeBytes("--$boundary\r\n")
                 output.writeBytes("Content-Disposition: form-data; name=\"upload_preset\"\r\n\r\n")
                 output.writeBytes("$uploadPreset\r\n")
+                if (resourceType == "video") {
+                    output.writeBytes("--$boundary\r\n")
+                    output.writeBytes("Content-Disposition: form-data; name=\"eager\"\r\n\r\n")
+                    output.writeBytes("c_limit,w_720,q_auto:eco,f_mp4\r\n")
+                } else {
+                    output.writeBytes("--$boundary\r\n")
+                    output.writeBytes("Content-Disposition: form-data; name=\"eager\"\r\n\r\n")
+                    output.writeBytes("c_limit,w_1080,q_auto:good,f_jpg\r\n")
+                }
                 output.writeBytes("--$boundary\r\n")
-                output.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\"wamda-post.jpg\"\r\n")
-                output.writeBytes("Content-Type: image/jpeg\r\n\r\n")
+                val fileName = if (resourceType == "video") "wamda-reel.mp4" else "wamda-post.jpg"
+                val contentType = if (resourceType == "video") "video/mp4" else "image/jpeg"
+                output.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"\r\n")
+                output.writeBytes("Content-Type: $contentType\r\n\r\n")
                 output.write(bytes)
                 output.writeBytes("\r\n--$boundary--\r\n")
                 output.flush()
@@ -235,7 +245,12 @@ class PostRepositoryImpl : PostRepository {
             val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
             val response = stream?.bufferedReader()?.use(BufferedReader::readText).orEmpty()
             if (responseCode !in 200..299) return@withContext null
-            JSONObject(response).optString("secure_url").ifBlank { null }
+            val json = JSONObject(response)
+            val eagerUrl = json.optJSONArray("eager")
+                ?.optJSONObject(0)
+                ?.optString("secure_url")
+                ?.ifBlank { null }
+            eagerUrl ?: json.optString("secure_url").ifBlank { null }
         } finally {
             connection.disconnect()
         }

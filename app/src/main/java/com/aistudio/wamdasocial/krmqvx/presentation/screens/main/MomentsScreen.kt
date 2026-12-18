@@ -60,10 +60,12 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
 import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
+import com.aistudio.wamdasocial.krmqvx.core.util.MediaCompressor
 import com.aistudio.wamdasocial.krmqvx.domain.model.Story
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import kotlinx.coroutines.delay
-import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun MomentsStrip(
@@ -244,21 +246,41 @@ fun CreateStoryScreen(
     var previewUri by remember { mutableStateOf<Uri?>(null) }
     var cameraBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var bytes by remember { mutableStateOf<ByteArray?>(null) }
+    var compressedFile by remember { mutableStateOf<File?>(null) }
+    val mediaCompressor = remember { MediaCompressor() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             previewUri = it
             cameraBitmap = null
-            bytes = runCatching { context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() } }.getOrNull()
+            mediaCompressor.delete(compressedFile)
+            compressedFile = null
+            scope.launch {
+                val file = mediaCompressor.compressImage(context, it)
+                if (file != null) {
+                    compressedFile = file
+                    bytes = file.readBytes()
+                } else {
+                    bytes = null
+                    previewUri = null
+                }
+            }
         }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         bitmap?.let {
             previewUri = null
             cameraBitmap = it
-            bytes = ByteArrayOutputStream().use { output ->
-                it.compress(Bitmap.CompressFormat.JPEG, 90, output)
-                output.toByteArray()
+            scope.launch {
+                val file = mediaCompressor.compressBitmap(context, it)
+                if (file != null) {
+                    compressedFile = file
+                    bytes = file.readBytes()
+                } else {
+                    bytes = null
+                    cameraBitmap = null
+                }
             }
         }
     }
@@ -266,6 +288,19 @@ fun CreateStoryScreen(
     LaunchedEffect(state.isPublishing) {
         if (!state.isPublishing && bytes != null && state.errorMessage == null) {
             // Keep preview open until repository success; publish button closes explicitly.
+        }
+    }
+    LaunchedEffect(state.successMessage) {
+        if (state.successMessage != null) {
+            mediaCompressor.delete(compressedFile)
+            compressedFile = null
+            onClose()
+        }
+    }
+    LaunchedEffect(state.errorMessage) {
+        if (state.errorMessage != null) {
+            mediaCompressor.delete(compressedFile)
+            compressedFile = null
         }
     }
 
@@ -292,17 +327,20 @@ fun CreateStoryScreen(
                 }
             }
         }
-        IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+        IconButton(onClick = {
+            mediaCompressor.delete(compressedFile)
+            compressedFile = null
+            onClose()
+        }, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
             Icon(Icons.Default.Close, null, tint = Color.White)
         }
         if (bytes != null) {
             WamdaGradientButton(
-                text = if (state.isPublishing) "جارٍ النشر..." else "نشر اللحظة",
+                text = if (state.isPublishing) "جارِ ضغط ورفع الوسائط..." else "نشر اللحظة",
                 enabled = !state.isPublishing,
                 loading = state.isPublishing,
                 onClick = {
                     storyViewModel.createStory(user, bytes!!)
-                    onClose()
                 },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(18.dp)
             )

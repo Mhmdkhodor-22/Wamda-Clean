@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.aistudio.wamdasocial.krmqvx.core.utils.Resource
 
 class ProfileViewModel(
     private val repository: AuthRepository = AuthRepositoryImpl()
@@ -24,6 +25,15 @@ class ProfileViewModel(
                 }
             } catch (_: Exception) {
                 _user.value = null
+            }
+        }
+    }
+
+    fun updateProfileImage(imageBytes: ByteArray) {
+        viewModelScope.launch {
+            when (val result = repository.updateProfileImage(imageBytes)) {
+                is Resource.Success -> _user.value = result.data
+                is Resource.Error, Resource.Loading -> Unit
             }
         }
     }

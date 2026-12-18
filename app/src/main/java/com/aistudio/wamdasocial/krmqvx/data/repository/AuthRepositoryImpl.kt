@@ -8,13 +8,23 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
+import com.aistudio.wamdasocial.krmqvx.core.utils.Constants
+import kotlinx.coroutines.Dispatchers
+import android.net.Uri
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 import java.net.UnknownHostException
+import java.io.BufferedReader
+import java.io.DataOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 class AuthRepositoryImpl : AuthRepository {
     override fun loginWithEmail(email: String, password: String): Flow<Resource<User>> = flow {
@@ -186,6 +196,71 @@ class AuthRepositoryImpl : AuthRepository {
 
     override suspend fun logout() {
         getFirebaseAuth()?.signOut()
+    }
+
+    override suspend fun updateProfileImage(imageBytes: ByteArray): Resource<User> {
+        return try {
+            val firebaseAuth = getFirebaseAuth()
+                ?: return Resource.Error("خدمة الحساب غير متاحة")
+            val firestore = getFirestore()
+                ?: return Resource.Error("خدمة الملف الشخصي غير متاحة")
+            val uid = firebaseAuth.currentUser?.uid
+                ?: return Resource.Error("يرجى تسجيل الدخول مرة أخرى")
+            val imageUrl = uploadAvatar(imageBytes)
+                ?: return Resource.Error("تعذر رفع صورة الحساب")
+
+            firestore.collection("users").document(uid)
+                .update("profileImageUrl", imageUrl).await()
+            firebaseAuth.currentUser?.updateProfile(
+                UserProfileChangeRequest.Builder()
+                    .setPhotoUri(Uri.parse(imageUrl))
+                    .build()
+            )?.await()
+
+            fetchUser(uid).copy(profileImageUrl = imageUrl).let { Resource.Success(it) }
+        } catch (error: Exception) {
+            Resource.Error(error.message ?: "تعذر تحديث صورة الحساب")
+        }
+    }
+
+    private suspend fun uploadAvatar(bytes: ByteArray): String? = withContext(Dispatchers.IO) {
+        val cloudName = Constants.CLOUDINARY_CLOUD_NAME.trim()
+        val uploadPreset = Constants.CLOUDINARY_UPLOAD_PRESET.trim()
+        if (cloudName.isEmpty() || uploadPreset.isEmpty()) return@withContext null
+        val boundary = "WamdaAvatar${System.currentTimeMillis()}"
+        val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/image/upload").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 20_000
+            readTimeout = 30_000
+            setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+        }
+        try {
+            DataOutputStream(connection.outputStream).use { output ->
+                output.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"upload_preset\"\r\n\r\n$uploadPreset\r\n")
+                output.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"eager\"\r\n\r\n")
+                output.writeBytes("c_fill,w_400,h_400,g_face,q_auto:good,f_jpg\r\n")
+                output.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"wamda-avatar.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
+                output.write(bytes)
+                output.writeBytes("\r\n--$boundary--\r\n")
+                output.flush()
+            }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use(BufferedReader::readText).orEmpty()
+            if (code !in 200..299) {
+                null
+            } else {
+                val json = JSONObject(body)
+                json.optJSONArray("eager")
+                    ?.optJSONObject(0)
+                    ?.optString("secure_url")
+                    ?.ifBlank { null }
+                    ?: json.optString("secure_url").ifBlank { null }
+            }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private suspend fun fetchUser(uid: String): User {

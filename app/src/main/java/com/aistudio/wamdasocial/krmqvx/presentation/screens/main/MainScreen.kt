@@ -1,6 +1,8 @@
 package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,8 +72,10 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
+import com.aistudio.wamdasocial.krmqvx.core.util.MediaCompressor
 import com.aistudio.wamdasocial.krmqvx.domain.model.Post
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
+import kotlinx.coroutines.launch
 
 private enum class MainTab { HOME, REELS, CREATE, PROFILE }
 
@@ -265,10 +270,35 @@ private fun ProfileTab(
     val resolvedUser by profileViewModel.user.collectAsState()
     val authState by authViewModel.uiState.collectAsState()
     val user = resolvedUser ?: authState.currentUser
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val mediaCompressor = remember { MediaCompressor() }
+    var avatarCompressedFile by remember { mutableStateOf<java.io.File?>(null) }
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { selectedUri ->
+            scope.launch {
+                val file = mediaCompressor.compressImage(context, selectedUri)
+                if (file == null) {
+                    Toast.makeText(context, "تعذر معالجة صورة الحساب", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                avatarCompressedFile = file
+                val bytes = file.readBytes()
+                profileViewModel.updateProfileImage(bytes)
+                mediaCompressor.delete(file)
+                avatarCompressedFile = null
+            }
+        }
+    }
     Box(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
         GlassCard(modifier = Modifier.fillMaxWidth(), radius = 24.dp) {
             Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ProfileAvatar(user?.profileImageUrl.orEmpty(), user?.displayName.orEmpty(), user?.username.orEmpty())
+                ProfileAvatar(
+                    imageUrl = user?.profileImageUrl.orEmpty(),
+                    displayName = user?.displayName.orEmpty(),
+                    username = user?.username.orEmpty(),
+                    onClick = { avatarPicker.launch("image/*") }
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(user?.displayName?.ifBlank { "مستخدم ومضة" }.orEmpty(), color = DeepCharcoalSlate, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("\u200E@${user?.username.orEmpty()}", color = MutedCoolGray)
@@ -285,7 +315,12 @@ private fun ProfileTab(
 }
 
 @Composable
-private fun ProfileAvatar(imageUrl: String, displayName: String, username: String) {
+private fun ProfileAvatar(
+    imageUrl: String,
+    displayName: String,
+    username: String,
+    onClick: () -> Unit
+) {
     val initial = displayName.trim().firstOrNull()
         ?: username.trim().firstOrNull()
         ?: 'W'
@@ -293,7 +328,8 @@ private fun ProfileAvatar(imageUrl: String, displayName: String, username: Strin
         modifier = Modifier.size(86.dp),
         shape = CircleShape,
         color = AmberGold,
-        shadowElevation = 12.dp
+        shadowElevation = 12.dp,
+        onClick = onClick
     ) {
         if (imageUrl.isBlank()) {
             Box(contentAlignment = Alignment.Center) {

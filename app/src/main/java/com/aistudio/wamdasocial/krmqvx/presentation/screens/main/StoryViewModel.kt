@@ -17,7 +17,8 @@ data class StoryUiState(
     val stories: List<Story> = emptyList(),
     val isLoading: Boolean = false,
     val isPublishing: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val successMessage: String? = null
 )
 
 class StoryViewModel(
@@ -40,10 +41,10 @@ class StoryViewModel(
 
     fun createStory(user: User, imageBytes: ByteArray) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isPublishing = true, errorMessage = null) }
+            _uiState.update { it.copy(isPublishing = true, errorMessage = null, successMessage = null) }
             val story = Story(userId = user.id, username = user.username, userAvatarUrl = user.profileImageUrl)
             when (val result = repository.createStory(story, imageBytes)) {
-                is Resource.Success -> _uiState.update { it.copy(isPublishing = false) }
+                is Resource.Success -> _uiState.update { it.copy(isPublishing = false, successMessage = "تم نشر اللحظة") }
                 is Resource.Error -> _uiState.update { it.copy(isPublishing = false, errorMessage = result.message) }
                 Resource.Loading -> Unit
             }

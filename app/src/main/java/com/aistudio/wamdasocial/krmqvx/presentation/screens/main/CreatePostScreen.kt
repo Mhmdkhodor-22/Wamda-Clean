@@ -2,6 +2,7 @@ package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
@@ -47,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,8 +68,10 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
 import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
 import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import com.aistudio.wamdasocial.krmqvx.core.util.MediaCompressor
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
-import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun CreatePostScreen(
@@ -85,11 +89,23 @@ fun CreatePostScreen(
     var allowComments by remember { mutableStateOf(true) }
     var isReel by remember { mutableStateOf(false) }
     var selectedMediaMime by remember { mutableStateOf("") }
+    var mediaError by remember { mutableStateOf<String?>(null) }
+    var compressedFile by remember { mutableStateOf<File?>(null) }
+    val mediaCompressor = remember { MediaCompressor() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(state.successMessage) {
         if (state.successMessage != null) {
+            mediaCompressor.delete(compressedFile)
+            compressedFile = null
             postViewModel.clearMessages()
             onDismiss()
+        }
+    }
+    LaunchedEffect(state.errorMessage) {
+        if (state.errorMessage != null) {
+            mediaCompressor.delete(compressedFile)
+            compressedFile = null
         }
     }
 
@@ -98,18 +114,49 @@ fun CreatePostScreen(
             imageUri = it
             cameraBitmap = null
             selectedMediaMime = context.contentResolver.getType(it).orEmpty()
-            imageBytes = runCatching {
-                context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }
-            }.getOrNull()
+            mediaError = null
+            imageBytes = null
+            mediaCompressor.delete(compressedFile)
+            compressedFile = null
+            scope.launch {
+                if (selectedMediaMime.startsWith("video")) {
+                    val validation = mediaCompressor.validateReel(context, it)
+                    if (!validation.isValid) {
+                        mediaError = validation.errorMessage
+                        imageUri = null
+                        selectedMediaMime = ""
+                        return@launch
+                    }
+                    imageBytes = runCatching {
+                        context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }
+                    }.getOrNull()
+                } else {
+                    val file = mediaCompressor.compressImage(context, it)
+                    if (file != null) {
+                        compressedFile = file
+                        imageBytes = file.readBytes()
+                    } else {
+                        mediaError = "تعذر معالجة الصورة المختارة"
+                        imageUri = null
+                    }
+                }
+            }
         }
     }
     val cameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         bitmap?.let {
             cameraBitmap = it
             imageUri = null
-            imageBytes = ByteArrayOutputStream().use { output ->
-                it.compress(Bitmap.CompressFormat.JPEG, 90, output)
-                output.toByteArray()
+            selectedMediaMime = "image/jpeg"
+            scope.launch {
+                val file = mediaCompressor.compressBitmap(context, it)
+                if (file != null) {
+                    compressedFile = file
+                    imageBytes = file.readBytes()
+                } else {
+                    mediaError = "تعذر معالجة الصورة المختارة"
+                    cameraBitmap = null
+                }
             }
         }
     }
@@ -160,6 +207,12 @@ fun CreatePostScreen(
                     modifier = Modifier.fillMaxWidth(),
                     color = RoyalIndigo,
                     trackColor = IndigoTrack
+                )
+                Text(
+                    "جارِ ضغط ورفع الوسائط...",
+                    color = MutedCoolGray,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
             }
 
@@ -291,6 +344,8 @@ fun CreatePostScreen(
                             imageUri = null
                             cameraBitmap = null
                             imageBytes = null
+                            mediaCompressor.delete(compressedFile)
+                            compressedFile = null
                         },
                         modifier = Modifier.align(Alignment.End)
                     ) {
@@ -357,13 +412,16 @@ fun CreatePostScreen(
                 if (state.errorMessage != null) {
                     Text(state.errorMessage!!, color = Color(0xFFFF6B6B))
                 }
+                if (mediaError != null) {
+                    Text(mediaError!!, color = Color(0xFFFF6B6B))
+                }
 
                 WamdaGradientButton(
-                    text = if (state.isPublishing) "جارٍ النشر..." else "نشر",
+                    text = if (state.isPublishing) "جارِ ضغط ورفع الوسائط..." else "نشر",
                     enabled = state.isPublishing.not() && (caption.trim().isNotEmpty() || imageBytes != null),
                     loading = state.isPublishing,
                     onClick = {
-                        postViewModel.createPost(caption, imageBytes, user, location, allowComments)
+                        postViewModel.createPost(caption, imageBytes, user, location, allowComments, isReel)
                     }
                 )
                 Spacer(modifier = Modifier.height(8.dp))

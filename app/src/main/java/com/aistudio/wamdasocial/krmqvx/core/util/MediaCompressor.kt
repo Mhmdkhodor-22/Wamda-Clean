@@ -1,0 +1,142 @@
+package com.aistudio.wamdasocial.krmqvx.core.util
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.provider.OpenableColumns
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+
+class MediaCompressor {
+    data class ReelValidation(val isValid: Boolean, val errorMessage: String? = null)
+
+    suspend fun compressImage(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, bounds)
+            } ?: return@withContext null
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 1080)
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOptions)
+            } ?: return@withContext null
+
+            val orientation = context.contentResolver.openInputStream(uri)?.use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            } ?: ExifInterface.ORIENTATION_NORMAL
+
+            val rotated = applyExifOrientation(decoded, orientation)
+            if (rotated !== decoded) decoded.recycle()
+
+            val file = File(context.cacheDir, "wamda_image_${System.currentTimeMillis()}.jpg")
+            FileOutputStream(file).use { output ->
+                rotated.compress(Bitmap.CompressFormat.JPEG, 80, output)
+            }
+            if (rotated !== decoded) rotated.recycle()
+            else rotated.recycle()
+            file.takeIf { it.length() > 0 }
+        } catch (_: OutOfMemoryError) {
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun compressBitmap(context: Context, bitmap: Bitmap): File? = withContext(Dispatchers.IO) {
+        try {
+            val longestSide = maxOf(bitmap.width, bitmap.height)
+            val scale = if (longestSide > 1080) 1080f / longestSide else 1f
+            val scaled = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width * scale).toInt().coerceAtLeast(1),
+                    (bitmap.height * scale).toInt().coerceAtLeast(1),
+                    true
+                )
+            } else bitmap
+
+            val file = File(context.cacheDir, "wamda_camera_${System.currentTimeMillis()}.jpg")
+            FileOutputStream(file).use { output ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, 80, output)
+            }
+            if (scaled !== bitmap) scaled.recycle()
+            file.takeIf { it.length() > 0 }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun validateReel(context: Context, uri: Uri): ReelValidation = withContext(Dispatchers.IO) {
+        val size = context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            val index = cursor.getColumnIndex(OpenableColumns.SIZE)
+            if (index >= 0 && cursor.moveToFirst()) cursor.getLong(index) else -1L
+        } ?: -1L
+        if (size > 30L * 1024 * 1024) {
+            return@withContext ReelValidation(false, "حجم الريلز أكبر من 30 ميجابايت")
+        }
+
+        val retriever = MediaMetadataRetriever()
+        val durationMillis = try {
+            retriever.setDataSource(context, uri)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+        } catch (_: Exception) {
+            null
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+        if ((durationMillis ?: 0L) > 60_000L) {
+            ReelValidation(false, "الحد الأقصى لمدة الريلز 60 ثانية لتسريع النشر")
+        } else {
+            ReelValidation(true)
+        }
+    }
+
+    fun delete(file: File?) {
+        runCatching { file?.takeIf { it.exists() }?.delete() }
+    }
+
+    private fun calculateInSampleSize(width: Int, height: Int, maxSide: Int): Int {
+        var sampleSize = 1
+        var longest = maxOf(width, height)
+        while (longest / sampleSize / 2 >= maxSide) sampleSize *= 2
+        return sampleSize
+    }
+
+    private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(-90f)
+                matrix.postScale(-1f, 1f)
+            }
+            else -> return bitmap
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+}
