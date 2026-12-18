@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
-import com.aistudio.wamdasocial.krmqvx.core.theme.ElectricViolet
+import androidx.compose.ui.graphics.Color
 import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
 
 @Composable
@@ -47,7 +47,13 @@ fun WamdaGradientButton(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.horizontalGradient(listOf(AmberGold, AmberGold, ElectricViolet.copy(alpha = 0.55f))),
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color(0xFFFFB800),
+                            Color(0xFFFF8F00),
+                            Color(0xFF7C4DFF)
+                        )
+                    ),
                     RoundedCornerShape(18.dp)
                 ),
             contentAlignment = Alignment.Center

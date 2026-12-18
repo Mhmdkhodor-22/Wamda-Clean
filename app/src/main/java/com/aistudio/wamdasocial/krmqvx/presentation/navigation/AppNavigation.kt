@@ -9,7 +9,7 @@ import com.aistudio.wamdasocial.krmqvx.presentation.screens.splash.SplashScreen
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.LoginScreen
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.RegisterScreen
-import com.aistudio.wamdasocial.krmqvx.presentation.screens.home.HomeScreen
+import com.aistudio.wamdasocial.krmqvx.presentation.screens.main.MainScreen
 
 @Composable
 fun AppNavigation() {
@@ -57,8 +57,8 @@ fun AppNavigation() {
             )
         }
         composable(Screen.Home.route) {
-            HomeScreen(
-                viewModel = authViewModel,
+            MainScreen(
+                authViewModel = authViewModel,
                 onLogout = {
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }

@@ -75,12 +75,13 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(Obsidian)
             .background(
                 Brush.radialGradient(
                     colors = listOf(
                         ElectricViolet.copy(alpha = 0.16f),
-                        Obsidian,
-                        Obsidian
+                        ElectricViolet.copy(alpha = 0.05f),
+                        Color.Transparent
                     )
                 )
             ),

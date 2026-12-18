@@ -1,10 +1,15 @@
 package com.aistudio.wamdasocial.krmqvx.domain.model
 
 data class Post(
-    val id: String = "",
+    val postId: String = "",
     val authorId: String = "",
-    val mediaUrl: String = "",
+    val authorName: String = "",
+    val authorUsername: String = "",
+    val authorAvatarUrl: String = "",
     val caption: String = "",
-    val likeCount: Int = 0,
-    val createdAtMillis: Long = 0L
+    val imageUrl: String = "",
+    val likesCount: Int = 0,
+    val commentsCount: Int = 0,
+    val likedBy: List<String> = emptyList(),
+    val createdAt: Long = 0L
 )
