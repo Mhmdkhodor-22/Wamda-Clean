@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -60,6 +61,13 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
 import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
+import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
+import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
+import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
+import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
+import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
+import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
 import com.aistudio.wamdasocial.krmqvx.domain.model.Post
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
 
@@ -83,7 +91,7 @@ fun MainScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Obsidian)
+            .background(PearlAlabaster)
             .statusBarsPadding()
     ) {
         Box(
@@ -112,12 +120,12 @@ fun MainScreen(
                     }
                 }
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("ومضة", color = OffWhite, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("ومضة", color = DeepCharcoalSlate, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = {
                     Toast.makeText(context, "الرسائل قريبًا", Toast.LENGTH_SHORT).show()
                 }) {
-                    Icon(Icons.Default.MailOutline, contentDescription = "الرسائل", tint = OffWhite)
+                    Icon(Icons.Default.MailOutline, contentDescription = "الرسائل", tint = DeepCharcoalSlate)
                 }
             }
 
@@ -198,8 +206,8 @@ private fun PlaceholderTab(title: String, subtitle: String) {
     Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         GlassCard(modifier = Modifier.fillMaxWidth(), radius = 20.dp) {
             Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, color = OffWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(subtitle, color = MutedSlate, modifier = Modifier.padding(top = 8.dp))
+                Text(title, color = DeepCharcoalSlate, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = MutedCoolGray, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
@@ -220,8 +228,8 @@ private fun ProfileTab(
             Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 ProfileAvatar(user?.profileImageUrl.orEmpty(), user?.displayName.orEmpty(), user?.username.orEmpty())
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(user?.displayName?.ifBlank { "مستخدم ومضة" }.orEmpty(), color = OffWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("@${user?.username.orEmpty()}", color = MutedSlate)
+                Text(user?.displayName?.ifBlank { "مستخدم ومضة" }.orEmpty(), color = DeepCharcoalSlate, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("\u200E@${user?.username.orEmpty()}", color = MutedCoolGray)
                 Spacer(modifier = Modifier.height(16.dp))
                 Text("$postCount ومضة", color = AmberGold, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(16.dp))
@@ -276,13 +284,13 @@ private fun FloatingBottomNavigation(
             .fillMaxWidth()
             .height(64.dp),
         shape = RoundedCornerShape(34.dp),
-        color = Color(0xE6151926),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
-        shadowElevation = 12.dp
+        color = PureWhite,
+        border = BorderStroke(1.dp, CoolBorder),
+        shadowElevation = 8.dp
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             PillNavItem("الرئيسية", Icons.Default.Home, MainTab.HOME.ordinal, selectedTab, onTabSelected)
@@ -294,7 +302,7 @@ private fun FloatingBottomNavigation(
 }
 
 @Composable
-private fun PillNavItem(
+private fun RowScope.PillNavItem(
     label: String,
     icon: ImageVector,
     tab: Int,
@@ -304,37 +312,36 @@ private fun PillNavItem(
     val active = selectedTab == tab
     val scale by animateFloatAsState(if (active) 1.12f else 1f, label = "navScale")
     val iconColor by animateColorAsState(
-        if (active) Color(0xFFFFB800) else Color(0xFF8E96AA),
+        if (active) RoyalIndigo else MutedCoolGray,
         label = "navColor"
     )
 
     if (tab == MainTab.CREATE.ordinal) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             IconButton(
                 onClick = { onSelected(tab) },
                 modifier = Modifier
                     .size(44.dp)
                     .scale(scale)
                     .background(
-                        Brush.horizontalGradient(listOf(Color(0xFFFFB800), Color(0xFFFF8F00))),
+                        Brush.horizontalGradient(listOf(RoyalIndigo, SunsetCoralAmber)),
                         CircleShape
                     )
             ) {
-                Icon(Icons.Default.Add, contentDescription = label, tint = Obsidian)
+                Icon(Icons.Default.Add, contentDescription = label, tint = Color.White)
             }
             Text(label, color = iconColor, fontSize = 10.sp)
         }
     } else {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 4.dp)
+            modifier = Modifier.weight(1f)
         ) {
-            IconButton(onClick = { onSelected(tab) }, modifier = Modifier.size(30.dp).scale(scale)) {
+            IconButton(onClick = { onSelected(tab) }, modifier = Modifier.size(44.dp).scale(scale)) {
                 Icon(icon, contentDescription = label, tint = iconColor)
-            }
-            Spacer(modifier = Modifier.height(2.dp))
-            if (active) {
-                Surface(modifier = Modifier.size(4.dp), shape = CircleShape, color = AmberGold, shadowElevation = 5.dp) {}
             }
             Text(label, color = iconColor, fontSize = 10.sp)
         }

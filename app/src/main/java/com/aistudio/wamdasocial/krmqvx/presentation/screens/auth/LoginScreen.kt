@@ -54,6 +54,10 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.ElectricViolet
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
 import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
+import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
+import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
+import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
+import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 
 @Composable
 fun LoginScreen(
@@ -77,27 +81,20 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Obsidian)
+            .background(PearlAlabaster)
             .systemBarsPadding()
             .imePadding()
     ) {
         Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 20.dp)
-                .size(190.dp)
-                .blur(50.dp)
-                .clip(CircleShape)
-                .background(ElectricViolet.copy(alpha = 0.15f))
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(bottom = 80.dp)
-                .size(220.dp)
-                .blur(64.dp)
-                .clip(CircleShape)
-                .background(AmberGold.copy(alpha = 0.10f))
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(180.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(RoyalIndigo.copy(alpha = 0.08f), PearlAlabaster)
+                    )
+                )
         )
 
         Column(
@@ -112,23 +109,23 @@ fun LoginScreen(
                 modifier = Modifier
                     .size(82.dp)
                     .background(
-                        Brush.linearGradient(listOf(AmberGold, AmberGold, ElectricViolet)),
+                        Brush.linearGradient(listOf(RoyalIndigo, RoyalIndigo)),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text("W", color = Obsidian, fontSize = 40.sp, fontWeight = FontWeight.Black)
+                Text("W", color = androidx.compose.ui.graphics.Color.White, fontSize = 40.sp, fontWeight = FontWeight.Black)
             }
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = "مرحبًا بعودتك",
-                color = OffWhite,
+                color = DeepCharcoalSlate,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = "سجّل الدخول إلى ومضة",
-                color = MutedSlate,
+                color = MutedCoolGray,
                 modifier = Modifier.padding(top = 6.dp)
             )
             Spacer(modifier = Modifier.height(24.dp))
@@ -196,7 +193,7 @@ fun LoginScreen(
                         onClick = onNavigateToRegister,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) {
-                        Text("ليس لديك حساب؟ إنشاء حساب", color = OffWhite)
+                        Text("ليس لديك حساب؟ إنشاء حساب", color = RoyalIndigo)
                     }
                 }
             }

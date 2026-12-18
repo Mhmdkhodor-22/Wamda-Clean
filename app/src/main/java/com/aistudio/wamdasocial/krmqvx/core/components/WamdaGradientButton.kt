@@ -15,9 +15,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
 import androidx.compose.ui.graphics.Color
-import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
+import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
+import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import com.aistudio.wamdasocial.krmqvx.core.theme.VioletGradientEnd
 
 @Composable
 fun WamdaGradientButton(
@@ -37,24 +38,17 @@ fun WamdaGradientButton(
             .clip(RoundedCornerShape(18.dp))
             .background(
                 if (enabled) Brush.horizontalGradient(
-                    listOf(
-                        Color(0xFFFFB800),
-                        Color(0xFFFF8F00),
-                        Color(0xFF7C4DFF)
-                    )
+                    listOf(RoyalIndigo, VioletGradientEnd)
                 ) else Brush.horizontalGradient(
-                    listOf(
-                        Color(0xFFFFB800).copy(alpha = 0.45f),
-                        Color(0xFFFF8F00).copy(alpha = 0.45f),
-                        Color(0xFF7C4DFF).copy(alpha = 0.45f)
-                    )
+                    listOf(CoolBorder, CoolBorder)
                 )
             ),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
-            contentColor = Obsidian,
-            disabledContainerColor = AmberGold.copy(alpha = 0.45f)
+            contentColor = Color.White,
+            disabledContainerColor = CoolBorder,
+            disabledContentColor = Color(0xFF9CA3AF)
         )
     ) {
         Text(text = text)

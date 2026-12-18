@@ -47,6 +47,12 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
 import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
+import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
+import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
+import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
+import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Brush
 
 @Composable
 fun RegisterScreen(
@@ -102,10 +108,20 @@ fun RegisterScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Obsidian)
+            .background(PearlAlabaster)
             .systemBarsPadding()
             .imePadding()
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(RoyalIndigo.copy(alpha = 0.07f), PearlAlabaster)
+                    )
+                )
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -115,13 +131,13 @@ fun RegisterScreen(
         ) {
             Text(
                 text = "إنشاء حساب",
-                color = OffWhite,
+                color = DeepCharcoalSlate,
                 fontSize = 28.sp,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
             Text(
                 text = "ابدأ رحلتك في ومضة",
-                color = MutedSlate,
+                color = MutedCoolGray,
                 modifier = Modifier.padding(bottom = 18.dp)
             )
 
@@ -215,7 +231,7 @@ fun RegisterScreen(
                         onClick = onNavigateToLogin,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) {
-                        Text("لديك حساب بالفعل؟ تسجيل الدخول", color = OffWhite)
+                        Text("لديك حساب بالفعل؟ تسجيل الدخول", color = RoyalIndigo)
                     }
                 }
             }

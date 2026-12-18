@@ -45,6 +45,12 @@ import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaGradientButton
 import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
 import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
+import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
+import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
+import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
+import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
+import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
+import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +85,7 @@ fun CreatePostScreen(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF151926)
+        containerColor = PureWhite
     ) {
         Column(
             modifier = Modifier
@@ -88,7 +94,7 @@ fun CreatePostScreen(
                 .imePadding()
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
-            Text("إضافة ومضة", color = OffWhite, fontWeight = FontWeight.Bold)
+            Text("إضافة ومضة", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(16.dp))
 
             if (imageUri == null) {
@@ -96,17 +102,17 @@ fun CreatePostScreen(
                     onClick = { imagePicker.launch("image/*") },
                     modifier = Modifier.fillMaxWidth().height(140.dp),
                     shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF1E2436),
-                    border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.42f))
+                    color = PearlAlabaster,
+                    border = BorderStroke(1.dp, CoolBorder)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = AmberGold)
+                        Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text("اضغط لإضافة صورة أو التقط لحظة", color = OffWhite)
+                        Text("اضغط لإضافة صورة أو التقط لحظة", color = MutedCoolGray)
                     }
                 }
             } else {

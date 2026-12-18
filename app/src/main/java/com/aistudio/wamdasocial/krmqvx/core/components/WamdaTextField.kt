@@ -18,9 +18,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
-import com.aistudio.wamdasocial.krmqvx.core.theme.MutedSlate
-import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
+import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
+import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
+import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
+import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 
 @Composable
 fun WamdaTextField(
@@ -45,7 +46,7 @@ fun WamdaTextField(
             shape = RoundedCornerShape(16.dp),
             label = { Text(label) },
             leadingIcon = if (leadingIcon != null) {
-                { Icon(leadingIcon, contentDescription = null, tint = AmberGold) }
+                { Icon(leadingIcon, contentDescription = null, tint = RoyalIndigo) }
             } else null,
             trailingIcon = trailingIcon,
             isError = isError,
@@ -54,21 +55,21 @@ fun WamdaTextField(
             keyboardActions = keyboardActions,
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = OffWhite,
-                unfocusedTextColor = OffWhite,
-                focusedLabelColor = AmberGold,
-                unfocusedLabelColor = MutedSlate,
-                focusedBorderColor = AmberGold,
-                unfocusedBorderColor = MutedSlate.copy(alpha = 0.42f),
+                focusedTextColor = DeepCharcoalSlate,
+                unfocusedTextColor = DeepCharcoalSlate,
+                focusedLabelColor = RoyalIndigo,
+                unfocusedLabelColor = MutedCoolGray,
+                focusedBorderColor = RoyalIndigo,
+                unfocusedBorderColor = CoolBorder,
                 errorBorderColor = Color(0xFFFF6B6B),
-                cursorColor = AmberGold
+                cursorColor = RoyalIndigo
             )
         )
         if (!supportingText.isNullOrBlank()) {
             Text(
                 text = supportingText,
                 modifier = Modifier.padding(start = 12.dp, top = 4.dp),
-                color = if (isError) Color(0xFFFF8A8A) else MutedSlate
+                color = if (isError) Color(0xFFFF6B6B) else MutedCoolGray
             )
         }
     }

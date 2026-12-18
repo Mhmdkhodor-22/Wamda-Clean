@@ -53,7 +53,7 @@ fun CommentsBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF151926)
+        containerColor = Color.White
     ) {
         Column(
             modifier = Modifier
@@ -62,7 +62,7 @@ fun CommentsBottomSheet(
                 .imePadding()
                 .padding(horizontal = 16.dp)
         ) {
-            Text("التعليقات", color = OffWhite, fontWeight = FontWeight.Bold)
+            Text("التعليقات", color = Color(0xFF111827), fontWeight = FontWeight.Bold)
             LazyColumn(
                 modifier = Modifier.weight(1f).padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)

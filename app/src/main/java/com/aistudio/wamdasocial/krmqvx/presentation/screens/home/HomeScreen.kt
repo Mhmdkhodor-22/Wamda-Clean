@@ -23,6 +23,8 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.MutedSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
 import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
+import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
+import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
 
 @Composable
 fun HomeScreen(
@@ -35,7 +37,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Obsidian)
+            .background(PearlAlabaster)
             .systemBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
@@ -48,18 +50,18 @@ fun HomeScreen(
             ) {
                 Text(
                     text = "أهلًا بك في ومضة",
-                    color = OffWhite,
+                    color = DeepCharcoalSlate,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = user?.displayName?.ifBlank { "مستخدم ومضة" } ?: "مستخدم ومضة",
-                    color = OffWhite,
+                    color = DeepCharcoalSlate,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "@${user?.username.orEmpty()}",
+                    text = "\u200E@${user?.username.orEmpty()}",
                     color = MutedSlate
                 )
                 WamdaGradientButton(

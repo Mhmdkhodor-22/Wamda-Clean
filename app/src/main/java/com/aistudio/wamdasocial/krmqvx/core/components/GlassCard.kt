@@ -8,19 +8,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
+import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
 
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     radius: Dp = 24.dp,
-    borderColor: Color = Color.White.copy(alpha = 0.08f),
+    borderColor: Color = CoolBorder,
     content: @Composable () -> Unit
 ) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(radius),
-        color = Color(0xFF151926).copy(alpha = 0.92f),
+        color = PureWhite,
         border = BorderStroke(1.dp, borderColor),
+        shadowElevation = 2.dp,
         content = content
     )
 }

@@ -47,6 +47,12 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
 import com.aistudio.wamdasocial.krmqvx.domain.model.Post
+import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
+import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
+import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
+import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
+import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
 
 @Composable
 fun WamdaPostCard(
@@ -64,20 +70,21 @@ fun WamdaPostCard(
             .fillMaxWidth()
             .padding(horizontal = 12.dp),
         shape = RoundedCornerShape(20.dp),
-        color = Color(0xFF151926),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+        color = PureWhite,
+        border = BorderStroke(1.dp, CoolBorder),
+        shadowElevation = 2.dp
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(modifier = Modifier, verticalAlignment = Alignment.CenterVertically) {
                 Avatar(post)
                 Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
-                    Text(post.authorName.ifBlank { "مستخدم ومضة" }, color = OffWhite, fontWeight = FontWeight.Bold)
-                    Text("@${post.authorUsername.ifBlank { "wamda" }} · ${relativeArabicTime(post.createdAt)}", color = MutedSlate, fontSize = 12.sp)
+                    Text(post.authorName.ifBlank { "مستخدم ومضة" }, color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
+                    Text("\u200E@${post.authorUsername.ifBlank { "wamda" }} · ${relativeArabicTime(post.createdAt)}", color = MutedCoolGray, fontSize = 12.sp)
                 }
             }
 
             if (post.caption.isNotBlank()) {
-                Text(post.caption, modifier = Modifier.padding(top = 12.dp), color = OffWhite, lineHeight = 21.sp)
+                Text(post.caption, modifier = Modifier.padding(top = 12.dp), color = DeepCharcoalSlate, lineHeight = 21.sp)
             }
 
             if (post.imageUrl.isNotBlank()) {
@@ -113,15 +120,15 @@ fun WamdaPostCard(
                     Icon(
                         imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = "إعجاب",
-                        tint = if (isLiked) AmberGold else OffWhite
+                        tint = if (isLiked) SunsetCoralAmber else DeepCharcoalSlate
                     )
                 }
-                Text(post.likesCount.toString(), color = OffWhite)
+                Text(post.likesCount.toString(), color = DeepCharcoalSlate)
 
                 IconButton(onClick = onComments) {
-                    Icon(Icons.Default.ChatBubbleOutline, contentDescription = "تعليقات", tint = OffWhite)
+                    Icon(Icons.Default.ChatBubbleOutline, contentDescription = "تعليقات", tint = DeepCharcoalSlate)
                 }
-                Text(post.commentsCount.toString(), color = OffWhite)
+                Text(post.commentsCount.toString(), color = DeepCharcoalSlate)
 
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = {
@@ -131,13 +138,13 @@ fun WamdaPostCard(
                     }
                     context.startActivity(Intent.createChooser(share, "مشاركة الومضة"))
                 }) {
-                    Icon(Icons.Default.Share, contentDescription = "مشاركة", tint = OffWhite)
+                    Icon(Icons.Default.Share, contentDescription = "مشاركة", tint = DeepCharcoalSlate)
                 }
                 IconButton(onClick = { bookmarked = !bookmarked }) {
                     Icon(
                         imageVector = if (bookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         contentDescription = "حفظ",
-                        tint = if (bookmarked) AmberGold else OffWhite
+                        tint = if (bookmarked) RoyalIndigo else DeepCharcoalSlate
                     )
                 }
             }
