@@ -1,0 +1,1 @@
+# WAMDA app ProGuard rules

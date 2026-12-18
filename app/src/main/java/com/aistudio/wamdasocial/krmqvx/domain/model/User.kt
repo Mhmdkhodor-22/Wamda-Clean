@@ -1,0 +1,9 @@
+package com.aistudio.wamdasocial.krmqvx.domain.model
+
+data class User(
+    val id: String = "",
+    val username: String = "",
+    val displayName: String = "",
+    val profileImageUrl: String = "",
+    val bio: String = ""
+)
