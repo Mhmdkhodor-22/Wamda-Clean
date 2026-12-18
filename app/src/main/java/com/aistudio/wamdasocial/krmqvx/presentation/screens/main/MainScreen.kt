@@ -2,6 +2,8 @@ package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,14 +43,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.core.components.GlassCard
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaGradientButton
 import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
@@ -64,7 +69,8 @@ private enum class MainTab { HOME, EXPLORE, CREATE, PROFILE }
 fun MainScreen(
     authViewModel: AuthViewModel,
     onLogout: () -> Unit,
-    postViewModel: PostViewModel = viewModel()
+    postViewModel: PostViewModel = viewModel(),
+    profileViewModel: ProfileViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val postState by postViewModel.uiState.collectAsState()
@@ -121,6 +127,7 @@ fun MainScreen(
                     MainTab.EXPLORE.ordinal -> PlaceholderTab("استكشف", "ميزة الاستكشاف ستكون جاهزة قريبًا")
                     MainTab.PROFILE.ordinal -> ProfileTab(
                         authViewModel = authViewModel,
+                        profileViewModel = profileViewModel,
                         onLogout = onLogout,
                         postCount = postState.posts.count { it.authorId == user?.id }
                     )
@@ -137,7 +144,7 @@ fun MainScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 10.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             onTabSelected = { tab ->
                 if (tab == MainTab.CREATE.ordinal) {
                     showCreatePost = true
@@ -199,17 +206,19 @@ private fun PlaceholderTab(title: String, subtitle: String) {
 }
 
 @Composable
-private fun ProfileTab(authViewModel: AuthViewModel, onLogout: () -> Unit, postCount: Int) {
+private fun ProfileTab(
+    authViewModel: AuthViewModel,
+    profileViewModel: ProfileViewModel,
+    onLogout: () -> Unit,
+    postCount: Int
+) {
+    val resolvedUser by profileViewModel.user.collectAsState()
     val authState by authViewModel.uiState.collectAsState()
-    val user = authState.currentUser
+    val user = resolvedUser ?: authState.currentUser
     Box(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
         GlassCard(modifier = Modifier.fillMaxWidth(), radius = 24.dp) {
             Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(modifier = Modifier.size(86.dp), shape = CircleShape, color = AmberGold) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(user?.displayName?.firstOrNull()?.toString().orEmpty(), color = Obsidian, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+                ProfileAvatar(user?.profileImageUrl.orEmpty(), user?.displayName.orEmpty(), user?.username.orEmpty())
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(user?.displayName?.ifBlank { "مستخدم ومضة" }.orEmpty(), color = OffWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("@${user?.username.orEmpty()}", color = MutedSlate)
@@ -226,6 +235,37 @@ private fun ProfileTab(authViewModel: AuthViewModel, onLogout: () -> Unit, postC
 }
 
 @Composable
+private fun ProfileAvatar(imageUrl: String, displayName: String, username: String) {
+    val initial = displayName.trim().firstOrNull()
+        ?: username.trim().firstOrNull()
+        ?: 'W'
+    Surface(
+        modifier = Modifier.size(86.dp),
+        shape = CircleShape,
+        color = AmberGold,
+        shadowElevation = 12.dp
+    ) {
+        if (imageUrl.isBlank()) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(initial.uppercase(), color = Color(0xFF0B0D14), fontSize = 32.sp, fontWeight = FontWeight.Black)
+            }
+        } else {
+            SubcomposeAsyncImage(
+                model = imageUrl,
+                contentDescription = "صورة الحساب",
+                modifier = Modifier.padding(3.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+                error = {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(initial.uppercase(), color = Color(0xFF0B0D14), fontSize = 32.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
 private fun FloatingBottomNavigation(
     selectedTab: Int,
     modifier: Modifier = Modifier,
@@ -234,15 +274,14 @@ private fun FloatingBottomNavigation(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(68.dp),
+            .height(64.dp),
         shape = RoundedCornerShape(34.dp),
         color = Color(0xE6151926),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
         shadowElevation = 12.dp
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -263,16 +302,41 @@ private fun PillNavItem(
     onSelected: (Int) -> Unit
 ) {
     val active = selectedTab == tab
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (active) AmberGold.copy(alpha = 0.14f) else Color.Transparent)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        IconButton(onClick = { onSelected(tab) }, modifier = Modifier.size(32.dp)) {
-            Icon(icon, contentDescription = label, tint = if (active) AmberGold else OffWhite)
+    val scale by animateFloatAsState(if (active) 1.12f else 1f, label = "navScale")
+    val iconColor by animateColorAsState(
+        if (active) Color(0xFFFFB800) else Color(0xFF8E96AA),
+        label = "navColor"
+    )
+
+    if (tab == MainTab.CREATE.ordinal) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            IconButton(
+                onClick = { onSelected(tab) },
+                modifier = Modifier
+                    .size(44.dp)
+                    .scale(scale)
+                    .background(
+                        Brush.horizontalGradient(listOf(Color(0xFFFFB800), Color(0xFFFF8F00))),
+                        CircleShape
+                    )
+            ) {
+                Icon(Icons.Default.Add, contentDescription = label, tint = Obsidian)
+            }
+            Text(label, color = iconColor, fontSize = 10.sp)
         }
-        Text(label, color = if (active) AmberGold else MutedSlate, fontSize = 10.sp)
+    } else {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        ) {
+            IconButton(onClick = { onSelected(tab) }, modifier = Modifier.size(30.dp).scale(scale)) {
+                Icon(icon, contentDescription = label, tint = iconColor)
+            }
+            Spacer(modifier = Modifier.height(2.dp))
+            if (active) {
+                Surface(modifier = Modifier.size(4.dp), shape = CircleShape, color = AmberGold, shadowElevation = 5.dp) {}
+            }
+            Text(label, color = iconColor, fontSize = 10.sp)
+        }
     }
 }

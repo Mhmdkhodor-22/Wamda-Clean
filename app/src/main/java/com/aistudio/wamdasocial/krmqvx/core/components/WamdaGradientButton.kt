@@ -2,8 +2,6 @@ package com.aistudio.wamdasocial.krmqvx.core.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,10 +10,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
 import androidx.compose.ui.graphics.Color
@@ -35,30 +33,30 @@ fun WamdaGradientButton(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale },
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                if (enabled) Brush.horizontalGradient(
+                    listOf(
+                        Color(0xFFFFB800),
+                        Color(0xFFFF8F00),
+                        Color(0xFF7C4DFF)
+                    )
+                ) else Brush.horizontalGradient(
+                    listOf(
+                        Color(0xFFFFB800).copy(alpha = 0.45f),
+                        Color(0xFFFF8F00).copy(alpha = 0.45f),
+                        Color(0xFF7C4DFF).copy(alpha = 0.45f)
+                    )
+                )
+            ),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = AmberGold,
+            containerColor = Color.Transparent,
             contentColor = Obsidian,
             disabledContainerColor = AmberGold.copy(alpha = 0.45f)
         )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color(0xFFFFB800),
-                            Color(0xFFFF8F00),
-                            Color(0xFF7C4DFF)
-                        )
-                    ),
-                    RoundedCornerShape(18.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(text = text)
-        }
+        Text(text = text)
     }
 }

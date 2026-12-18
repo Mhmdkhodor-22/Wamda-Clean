@@ -109,22 +109,70 @@ class AuthRepositoryImpl : AuthRepository {
             }
 
             val authListener = FirebaseAuth.AuthStateListener { auth ->
-                val uid = auth.currentUser?.uid
+                val firebaseUser = auth.currentUser
+                val uid = firebaseUser?.uid
                 if (uid == null) {
                     trySend(null)
                 } else {
+                    val emailPrefix = firebaseUser.email
+                        ?.substringBefore('@')
+                        ?.ifBlank { "wamda" }
+                        ?: "wamda"
+                    val fallbackName = firebaseUser.displayName
+                        ?.ifBlank { null }
+                        ?: emailPrefix
+                    val fallback = User(
+                        id = uid,
+                        username = emailPrefix,
+                        displayName = fallbackName,
+                        profileImageUrl = firebaseUser.photoUrl?.toString().orEmpty()
+                    )
+                    trySend(fallback)
+
                     try {
-                        firestore.collection("users").document(uid).get()
+                        val document = firestore.collection("users").document(uid)
+                        document.get()
                             .addOnSuccessListener { snapshot ->
-                                val user = snapshot.toObject(User::class.java)
-                                    ?: User(id = uid)
+                                val fireUser = snapshot.toObject(User::class.java)
+                                val fullName = fireUser?.displayName
+                                    ?.ifBlank { null }
+                                    ?: snapshot.getString("fullName")
+                                        ?.ifBlank { null }
+                                    ?: fallback.displayName
+                                val username = fireUser?.username
+                                    ?.ifBlank { null }
+                                    ?: snapshot.getString("username")
+                                        ?.ifBlank { null }
+                                    ?: emailPrefix
+                                val avatar = fireUser?.profileImageUrl
+                                    ?.ifBlank { null }
+                                    ?: snapshot.getString("profileImageUrl")
+                                        ?.ifBlank { null }
+                                    ?: fallback.profileImageUrl
+                                val user = fallback.copy(
+                                    displayName = fullName,
+                                    username = username,
+                                    profileImageUrl = avatar,
+                                    bio = fireUser?.bio?.ifBlank { null }
+                                        ?: snapshot.getString("bio").orEmpty()
+                                )
+
+                                if (!snapshot.exists()) {
+                                    document.set(mapOf(
+                                        "id" to uid,
+                                        "username" to user.username,
+                                        "displayName" to user.displayName,
+                                        "profileImageUrl" to user.profileImageUrl,
+                                        "bio" to user.bio
+                                    ))
+                                }
                                 trySend(user)
                             }
                             .addOnFailureListener {
-                                trySend(User(id = uid))
+                                trySend(fallback)
                             }
                     } catch (_: Exception) {
-                        trySend(User(id = uid))
+                        trySend(fallback)
                     }
                 }
             }
