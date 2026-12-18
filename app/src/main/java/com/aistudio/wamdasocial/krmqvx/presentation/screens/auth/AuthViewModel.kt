@@ -11,6 +11,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
 
 data class AuthUiState(
     val isLoading: Boolean = false,
@@ -62,6 +66,79 @@ class AuthViewModel(
             repository.registerUser(fullName, username, email, password).collect { resource ->
                 handleResource(resource)
             }
+        }
+    }
+
+    fun signInWithGoogle(idToken: String) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoading = true, errorMessage = null, successMessage = null)
+            }
+            try {
+                val auth = FirebaseAuth.getInstance()
+                val credential = GoogleAuthProvider.getCredential(idToken, null)
+                val result = auth.signInWithCredential(credential).await()
+                val firebaseUser = result.user
+                    ?: throw IllegalStateException("تعذر تحديد حساب Google")
+                val uid = firebaseUser.uid
+                val firestore = FirebaseFirestore.getInstance()
+                val userRef = firestore.collection("users").document(uid)
+                val snapshot = userRef.get().await()
+
+                val email = firebaseUser.email.orEmpty()
+                val username = snapshot.getString("username")
+                    ?: email.substringBefore('@').lowercase().replace(Regex("[^a-z0-9._]"), "")
+                        .ifBlank { "wamda${uid.take(6)}" }
+                val displayName = snapshot.getString("displayName")
+                    ?: firebaseUser.displayName?.ifBlank { null }
+                    ?: username
+                val photoUrl = snapshot.getString("profileImageUrl")
+                    ?: firebaseUser.photoUrl?.toString().orEmpty()
+
+                if (!snapshot.exists()) {
+                    userRef.set(
+                        mapOf(
+                            "id" to uid,
+                            "name" to displayName,
+                            "displayName" to displayName,
+                            "username" to username,
+                            "email" to email,
+                            "photoUrl" to firebaseUser.photoUrl?.toString().orEmpty(),
+                            "profileImageUrl" to firebaseUser.photoUrl?.toString().orEmpty(),
+                            "bio" to "",
+                            "createdAt" to System.currentTimeMillis()
+                        )
+                    ).await()
+                }
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        currentUser = User(
+                            id = uid,
+                            username = username,
+                            displayName = displayName,
+                            profileImageUrl = photoUrl,
+                            bio = snapshot.getString("bio").orEmpty()
+                        ),
+                        isAuthChecked = true,
+                        errorMessage = null
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "تعذر تسجيل الدخول باستخدام Google. تحقق من إعدادات الحساب وحاول مرة أخرى"
+                    )
+                }
+            }
+        }
+    }
+
+    fun setGoogleSignInError(message: String) {
+        _uiState.update {
+            it.copy(isLoading = false, errorMessage = message)
         }
     }
 

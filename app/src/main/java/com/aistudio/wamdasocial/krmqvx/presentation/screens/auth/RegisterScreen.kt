@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.wamdasocial.krmqvx.core.components.GlassCard
@@ -51,6 +52,20 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
 import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.aistudio.wamdasocial.krmqvx.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Brush
 
@@ -67,6 +82,34 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val googleSignInClient = remember(context) {
+        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(context.getString(R.string.default_web_client_id))
+            .requestEmail()
+            .build()
+        GoogleSignIn.getClient(context, options)
+    }
+    val googleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_CANCELED) {
+            viewModel.setGoogleSignInError("تم إلغاء تسجيل الدخول باستخدام Google")
+        } else {
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                    .getResult(ApiException::class.java)
+                val idToken = account.idToken
+                if (idToken.isNullOrBlank()) {
+                    viewModel.setGoogleSignInError("تعذر الحصول على بيانات تسجيل Google")
+                } else {
+                    viewModel.signInWithGoogle(idToken)
+                }
+            } catch (_: ApiException) {
+                viewModel.setGoogleSignInError("تعذر الاتصال بخدمات Google. تحقق من إعدادات التطبيق")
+            }
+        }
+    }
 
     val usernameError = when {
         username.isBlank() -> null
@@ -223,10 +266,29 @@ fun RegisterScreen(
                     WamdaGradientButton(
                         text = if (state.isLoading) "جارٍ إنشاء الحساب..." else "إنشاء حساب",
                         enabled = formValid && !state.isLoading,
+                        loading = state.isLoading,
                         onClick = {
                             viewModel.register(fullName, username, email, password)
                         }
                     )
+                    Surface(
+                        onClick = { googleLauncher.launch(googleSignInClient.signInIntent) },
+                        enabled = !state.isLoading,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("G", color = Color(0xFF4285F4), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 20.sp)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text("المتابعة باستخدام Google", color = Color(0xFF111827), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        }
+                    }
                     TextButton(
                         onClick = onNavigateToLogin,
                         modifier = Modifier.align(Alignment.CenterHorizontally)

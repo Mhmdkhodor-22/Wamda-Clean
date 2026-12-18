@@ -58,7 +58,9 @@ class PostRepositoryImpl : PostRepository {
                         likesCount = document.getLong("likesCount")?.toInt() ?: likedBy.size,
                         commentsCount = document.getLong("commentsCount")?.toInt() ?: 0,
                         likedBy = likedBy,
-                        createdAt = document.getLong("createdAt") ?: 0L
+                        createdAt = document.getLong("createdAt") ?: 0L,
+                        location = document.getString("location").orEmpty(),
+                        allowComments = document.getBoolean("allowComments") ?: true
                     )
                 }.orEmpty()
                 trySend(Resource.Success(posts))
@@ -89,7 +91,9 @@ class PostRepositoryImpl : PostRepository {
                     "likesCount" to 0,
                     "commentsCount" to 0,
                     "likedBy" to emptyList<String>(),
-                    "createdAt" to created.createdAt
+                    "createdAt" to created.createdAt,
+                    "location" to created.location,
+                    "allowComments" to created.allowComments
                 )
             ).await()
             Resource.Success(created)
@@ -159,6 +163,10 @@ class PostRepositoryImpl : PostRepository {
         val db = firestore() ?: return Resource.Error("خدمة التعليقات غير متاحة")
         return try {
             val postReference = db.collection("posts").document(postId)
+            val postSnapshot = postReference.get().await()
+            if (postSnapshot.getBoolean("allowComments") == false) {
+                return Resource.Error("تعليقات هذا المنشور متوقفة")
+            }
             val commentReference = postReference.collection("comments").document()
             val created = comment.copy(
                 commentId = commentReference.id,

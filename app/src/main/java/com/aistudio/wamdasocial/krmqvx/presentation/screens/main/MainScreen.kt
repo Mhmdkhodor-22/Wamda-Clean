@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -71,7 +72,7 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
 import com.aistudio.wamdasocial.krmqvx.domain.model.Post
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
 
-private enum class MainTab { HOME, EXPLORE, CREATE, PROFILE }
+private enum class MainTab { HOME, EXPLORE, CREATE, REELS, PROFILE }
 
 @Composable
 fun MainScreen(
@@ -133,6 +134,7 @@ fun MainScreen(
                 when (selectedTab) {
                     MainTab.HOME.ordinal -> HomeFeed(postState.posts, postState.isLoading, postViewModel, user?.id.orEmpty()) { selectedPost = it }
                     MainTab.EXPLORE.ordinal -> PlaceholderTab("استكشف", "ميزة الاستكشاف ستكون جاهزة قريبًا")
+                    MainTab.REELS.ordinal -> PlaceholderTab("الريلز", "ميزة الريلز ستكون جاهزة قريبًا")
                     MainTab.PROFILE.ordinal -> ProfileTab(
                         authViewModel = authViewModel,
                         profileViewModel = profileViewModel,
@@ -296,6 +298,7 @@ private fun FloatingBottomNavigation(
             PillNavItem("الرئيسية", Icons.Default.Home, MainTab.HOME.ordinal, selectedTab, onTabSelected)
             PillNavItem("استكشف", Icons.Default.Explore, MainTab.EXPLORE.ordinal, selectedTab, onTabSelected)
             PillNavItem("إضافة", Icons.Default.Add, MainTab.CREATE.ordinal, selectedTab, onTabSelected)
+            PillNavItem("الريلز", Icons.Default.PlayCircleOutline, MainTab.REELS.ordinal, selectedTab, onTabSelected)
             PillNavItem("حسابي", Icons.Default.Person, MainTab.PROFILE.ordinal, selectedTab, onTabSelected)
         }
     }
@@ -333,7 +336,7 @@ private fun RowScope.PillNavItem(
             ) {
                 Icon(Icons.Default.Add, contentDescription = label, tint = Color.White)
             }
-            Text(label, color = iconColor, fontSize = 10.sp)
+            Spacer(modifier = Modifier.height(0.dp))
         }
     } else {
         Column(

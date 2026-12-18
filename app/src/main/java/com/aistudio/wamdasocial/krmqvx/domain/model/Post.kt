@@ -11,5 +11,7 @@ data class Post(
     val likesCount: Int = 0,
     val commentsCount: Int = 0,
     val likedBy: List<String> = emptyList(),
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    val location: String = "",
+    val allowComments: Boolean = true
 )

@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -46,6 +45,18 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import androidx.compose.ui.platform.LocalContext
+import com.aistudio.wamdasocial.krmqvx.R
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.aistudio.wamdasocial.krmqvx.core.components.GlassCard
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaGradientButton
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaTextField
@@ -71,6 +82,34 @@ fun LoginScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     var resetEmail by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val googleSignInClient = remember(context) {
+        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(context.getString(R.string.default_web_client_id))
+            .requestEmail()
+            .build()
+        GoogleSignIn.getClient(context, options)
+    }
+    val googleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_CANCELED) {
+            viewModel.setGoogleSignInError("تم إلغاء تسجيل الدخول باستخدام Google")
+        } else {
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                    .getResult(ApiException::class.java)
+                val idToken = account.idToken
+                if (idToken.isNullOrBlank()) {
+                    viewModel.setGoogleSignInError("تعذر الحصول على بيانات تسجيل Google")
+                } else {
+                    viewModel.signInWithGoogle(idToken)
+                }
+            } catch (_: ApiException) {
+                viewModel.setGoogleSignInError("تعذر الاتصال بخدمات Google. تحقق من إعدادات التطبيق")
+            }
+        }
+    }
 
     LaunchedEffect(state.currentUser) {
         if (state.currentUser != null && state.isAuthChecked) {
@@ -187,8 +226,36 @@ fun LoginScreen(
                     WamdaGradientButton(
                         text = if (state.isLoading) "جارٍ تسجيل الدخول..." else "تسجيل الدخول",
                         enabled = !state.isLoading,
+                        loading = state.isLoading,
                         onClick = { viewModel.login(email, password) }
                     )
+                    Surface(
+                        onClick = { googleLauncher.launch(googleSignInClient.signInIntent) },
+                        enabled = !state.isLoading,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        color = androidx.compose.ui.graphics.Color.White,
+                        border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFFE5E7EB))
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "G",
+                                color = androidx.compose.ui.graphics.Color(0xFF4285F4),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "المتابعة باستخدام Google",
+                                color = androidx.compose.ui.graphics.Color(0xFF111827),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                     TextButton(
                         onClick = onNavigateToRegister,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -196,10 +263,6 @@ fun LoginScreen(
                         Text("ليس لديك حساب؟ إنشاء حساب", color = RoyalIndigo)
                     }
                 }
-            }
-            if (state.isLoading) {
-                Spacer(modifier = Modifier.height(12.dp))
-                CircularProgressIndicator(color = AmberGold)
             }
         }
     }

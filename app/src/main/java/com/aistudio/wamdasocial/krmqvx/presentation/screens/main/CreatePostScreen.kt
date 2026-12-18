@@ -1,31 +1,42 @@
 package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,27 +44,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaGradientButton
-import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
-import com.aistudio.wamdasocial.krmqvx.core.theme.OffWhite
-import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
-import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
 import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
 import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
+import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
+import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
+import java.io.ByteArrayOutputStream
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreatePostScreen(
     postViewModel: PostViewModel,
@@ -64,8 +75,10 @@ fun CreatePostScreen(
     val state by postViewModel.uiState.collectAsState()
     var caption by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var cameraBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var imageBytes by remember { mutableStateOf<ByteArray?>(null) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var location by remember { mutableStateOf("") }
+    var allowComments by remember { mutableStateOf(true) }
 
     LaunchedEffect(state.successMessage) {
         if (state.successMessage != null) {
@@ -73,89 +86,239 @@ fun CreatePostScreen(
             onDismiss()
         }
     }
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             imageUri = it
+            cameraBitmap = null
             imageBytes = runCatching {
                 context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }
             }.getOrNull()
         }
     }
+    val cameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        bitmap?.let {
+            cameraBitmap = it
+            imageUri = null
+            imageBytes = ByteArrayOutputStream().use { output ->
+                it.compress(Bitmap.CompressFormat.JPEG, 90, output)
+                output.toByteArray()
+            }
+        }
+    }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = PureWhite
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PureWhite)
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(horizontal = 24.dp, vertical = 8.dp)
-        ) {
-            Text("إضافة ومضة", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(16.dp))
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text("إلغاء", color = MutedCoolGray)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Text("منشور جديد", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(
+                    enabled = state.isPublishing.not() && (caption.trim().isNotEmpty() || imageBytes != null),
+                    onClick = {
+                        postViewModel.createPost(
+                            caption = caption,
+                            imageBytes = imageBytes,
+                            user = user,
+                            location = location,
+                            allowComments = allowComments
+                        )
+                    }
+                ) {
+                    Text("نشر", color = RoyalIndigo, fontWeight = FontWeight.Bold)
+                }
+            }
 
-            if (imageUri == null) {
+            if (state.isPublishing) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = RoyalIndigo,
+                    trackColor = IndigoTrack
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 Surface(
-                    onClick = { imagePicker.launch("image/*") },
-                    modifier = Modifier.fillMaxWidth().height(140.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth().height(260.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = PearlAlabaster,
                     border = BorderStroke(1.dp, CoolBorder)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text("اضغط لإضافة صورة أو التقط لحظة", color = MutedCoolGray)
-                    }
-                }
-            } else {
-                Box(modifier = Modifier.fillMaxWidth().height(140.dp)) {
-                    SubcomposeAsyncImage(
-                        model = imageUri,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(18.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    IconButton(
-                        onClick = { imageUri = null; imageBytes = null },
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-                    ) {
-                        Surface(shape = RoundedCornerShape(50), color = Color(0xCC0B0D14)) {
-                            Icon(Icons.Default.Close, contentDescription = "إزالة الصورة", tint = OffWhite)
+                    if (imageUri != null) {
+                        SubcomposeAsyncImage(
+                            model = imageUri,
+                            contentDescription = "معاينة الصورة",
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else if (cameraBitmap != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = cameraBitmap!!.asImageBitmap(),
+                            contentDescription = "معاينة الصورة",
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("اختر صورة أو التقط لحظة", color = MutedCoolGray)
                         }
                     }
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        onClick = { galleryPicker.launch("image/*") },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = PearlAlabaster,
+                        border = BorderStroke(1.dp, CoolBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (imageUri == null && cameraBitmap == null) "المعرض" else "تغيير", color = DeepCharcoalSlate)
+                        }
+                    }
+                    Surface(
+                        onClick = { cameraPicker.launch(null) },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = PearlAlabaster,
+                        border = BorderStroke(1.dp, CoolBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, tint = RoyalIndigo)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("الكاميرا", color = DeepCharcoalSlate)
+                        }
+                    }
+                }
+
+                if (imageUri != null || cameraBitmap != null) {
+                    TextButton(
+                        onClick = {
+                            imageUri = null
+                            cameraBitmap = null
+                            imageBytes = null
+                        },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = null, tint = MutedCoolGray)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("إزالة الصورة", color = MutedCoolGray)
+                    }
+                }
+
+                OutlinedTextField(
+                    value = caption,
+                    onValueChange = {
+                        caption = it
+                        postViewModel.clearMessages()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("اكتب وصفاً أو تعليقاً...") },
+                    minLines = 4,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = DeepCharcoalSlate,
+                        unfocusedTextColor = DeepCharcoalSlate,
+                        focusedBorderColor = RoyalIndigo,
+                        unfocusedBorderColor = CoolBorder,
+                        focusedLabelColor = RoyalIndigo,
+                        unfocusedLabelColor = MutedCoolGray
+                    )
+                )
+
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = { location = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("إضافة موقع") },
+                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = RoyalIndigo) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = DeepCharcoalSlate,
+                        unfocusedTextColor = DeepCharcoalSlate,
+                        focusedBorderColor = RoyalIndigo,
+                        unfocusedBorderColor = CoolBorder
+                    )
+                )
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = PearlAlabaster,
+                    border = BorderStroke(1.dp, CoolBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("السماح بالتعليقات", color = DeepCharcoalSlate, fontWeight = FontWeight.SemiBold)
+                            Text(if (allowComments) "التعليقات مفعلة" else "التعليقات متوقفة", color = MutedCoolGray, fontSize = 12.sp)
+                        }
+                        Switch(checked = allowComments, onCheckedChange = { allowComments = it })
+                    }
+                }
+
+                if (state.errorMessage != null) {
+                    Text(state.errorMessage!!, color = Color(0xFFFF6B6B))
+                }
+
+                WamdaGradientButton(
+                    text = if (state.isPublishing) "جارٍ النشر..." else "نشر",
+                    enabled = state.isPublishing.not() && (caption.trim().isNotEmpty() || imageBytes != null),
+                    loading = state.isPublishing,
+                    onClick = {
+                        postViewModel.createPost(caption, imageBytes, user, location, allowComments)
+                    }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
-                value = caption,
-                onValueChange = { caption = it; postViewModel.clearMessages() },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("اكتب الومضة") },
-                minLines = 3,
-                shape = RoundedCornerShape(16.dp)
-            )
-
-            if (state.errorMessage != null) {
-                Text(state.errorMessage!!, color = Color(0xFFFF8A8A), modifier = Modifier.padding(top = 8.dp))
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            WamdaGradientButton(
-                text = if (state.isPublishing) "جارٍ النشر..." else "نشر الومضة",
-                enabled = state.isPublishing.not() && (caption.trim().isNotEmpty() || imageBytes != null),
-                onClick = { postViewModel.createPost(caption, imageBytes, user) }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
+
+private val IndigoTrack = Color(0xFFEEF2FF)
