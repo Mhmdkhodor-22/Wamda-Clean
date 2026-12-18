@@ -11,17 +11,21 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val WamdaDarkColors = darkColorScheme(
-    primary = RoyalIndigo,
+    primary = Color(0xFF6366F1),
     onPrimary = PureWhite,
-    secondary = SunsetCoralAmber,
-    onSecondary = OffWhite,
-    background = Obsidian,
-    onBackground = OffWhite,
-    surface = ElevatedGlass,
-    onSurface = OffWhite,
-    surfaceVariant = ElevatedGlass,
-    onSurfaceVariant = MutedSlate,
-    outline = MutedSlate
+    primaryContainer = Color(0xFF312E81),
+    onPrimaryContainer = OffWhite,
+    secondary = Color(0xFFFBBF24),
+    onSecondary = Obsidian,
+    secondaryContainer = Color(0xFF78350F),
+    onSecondaryContainer = OffWhite,
+    background = Color(0xFF0B1120),
+    onBackground = Color(0xFFF8FAFC),
+    surface = Color(0xFF1E293B),
+    onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF334155),
+    onSurfaceVariant = Color(0xFFCBD5E1),
+    outline = Color(0xFF334155)
 )
 
 private val WamdaLightColors = lightColorScheme(
@@ -39,7 +43,7 @@ private val WamdaLightColors = lightColorScheme(
     onSurface = DeepCharcoalSlate,
     surfaceVariant = PureWhite,
     onSurfaceVariant = MutedCoolGray,
-    outline = CoolBorder
+    outline = Color(0xFFE5E7EB)
 )
 
 @Composable

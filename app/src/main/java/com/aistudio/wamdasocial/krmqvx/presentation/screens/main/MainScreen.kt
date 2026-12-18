@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Info
@@ -55,6 +56,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +101,11 @@ import com.aistudio.wamdasocial.krmqvx.domain.model.Post
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.aistudio.wamdasocial.krmqvx.R
+import com.aistudio.wamdasocial.krmqvx.core.preferences.WamdaPreferences
 
 private enum class MainTab { HOME, EXPLORE, CREATE, REELS, PROFILE }
 
@@ -121,6 +128,9 @@ fun MainScreen(
     var initialStoryIndex by remember { mutableIntStateOf(0) }
     var showCreateStory by remember { mutableStateOf(false) }
     var showInbox by remember { mutableStateOf(false) }
+    var showEditProfile by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showAccountSwitcher by remember { mutableStateOf(false) }
     var selectedUserId by remember { mutableStateOf<String?>(null) }
     var selectedChatUser by remember { mutableStateOf<User?>(null) }
     val context = LocalContext.current
@@ -130,6 +140,9 @@ fun MainScreen(
             showCreateStory ||
             openStories != null ||
             showInbox ||
+            showEditProfile ||
+            showSettings ||
+            showAccountSwitcher ||
             selectedChatUser != null ||
             selectedUserId != null
 
@@ -141,6 +154,7 @@ fun MainScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (selectedTab == MainTab.HOME.ordinal || selectedTab == MainTab.EXPLORE.ordinal) {
+                val isArabic = LocalLayoutDirection.current == LayoutDirection.Rtl
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -149,19 +163,48 @@ fun MainScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        modifier = Modifier.size(42.dp),
-                        shape = CircleShape,
-                        color = AmberGold
+                        modifier = Modifier,
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("W", color = Obsidian, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(34.dp),
+                                shape = CircleShape,
+                                color = AmberGold
+                            ) {
+                                Box(
+                                    modifier = Modifier.background(Brush.radialGradient(listOf(PureWhite, AmberGold, RoyalIndigo))),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.Bolt, null, tint = PureWhite, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                if (isArabic) stringResource(R.string.brand_name_ar) else stringResource(R.string.brand_name_en),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Black
+                            )
                         }
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("ومضة", color = DeepCharcoalSlate, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.weight(1f))
-                    IconButton(onClick = { showInbox = true }) {
-                        Icon(Icons.Default.MailOutline, contentDescription = "الرسائل", tint = DeepCharcoalSlate)
+                    Surface(
+                        onClick = { showInbox = true },
+                        modifier = Modifier.size(44.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.MailOutline, contentDescription = stringResource(R.string.messages), tint = MaterialTheme.colorScheme.primary)
+                            Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(7.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
+                        }
                     }
                 }
             }
@@ -204,6 +247,8 @@ fun MainScreen(
                         profileViewModel = profileViewModel,
                         onLogout = onLogout,
                         onInbox = { showInbox = true },
+                        onEditProfile = { showEditProfile = true },
+                        onSettings = { showSettings = true },
                         posts = postState.posts,
                         postCount = postState.posts.count { it.authorId == user?.id }
                     )
@@ -268,6 +313,43 @@ fun MainScreen(
                 currentUser = user,
                 onClose = { showInbox = false },
                 onOpenChat = { chatUser -> selectedChatUser = chatUser }
+            )
+        }
+        if (showEditProfile && user != null) {
+            EditProfileScreen(
+                user = user,
+                onCancel = { showEditProfile = false },
+                onSave = { displayName, username, bio, specialty, website, contact ->
+                    profileViewModel.updateProfile(displayName, username, bio, specialty, website, contact)
+                    showEditProfile = false
+                }
+            )
+        }
+        if (showSettings) {
+            SettingsScreen(
+                user = user,
+                onClose = { showSettings = false },
+                onAccountSwitcher = {
+                    showSettings = false
+                    showAccountSwitcher = true
+                },
+                onChangePassword = {},
+                onSignOut = {
+                    showSettings = false
+                    authViewModel.logout()
+                    onLogout()
+                }
+            )
+        }
+        if (showAccountSwitcher) {
+            AccountSwitcherScreen(
+                currentUser = user,
+                onClose = { showAccountSwitcher = false },
+                onAddOrSwitchAccount = {
+                    showAccountSwitcher = false
+                    authViewModel.logout()
+                    onLogout()
+                }
             )
         }
         if (selectedChatUser != null && user != null) {
@@ -351,6 +433,8 @@ private fun ProfileTab(
     profileViewModel: ProfileViewModel,
     onLogout: () -> Unit,
     onInbox: () -> Unit,
+    onEditProfile: () -> Unit,
+    onSettings: () -> Unit,
     posts: List<Post>,
     postCount: Int
 ) {
@@ -361,13 +445,9 @@ private fun ProfileTab(
     val scope = rememberCoroutineScope()
     val mediaCompressor = remember { MediaCompressor() }
     var avatarCompressedFile by remember { mutableStateOf<java.io.File?>(null) }
-    var showEdit by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var followers by remember { mutableIntStateOf(0) }
     var following by remember { mutableIntStateOf(0) }
-    var showSettings by remember { mutableStateOf(false) }
-    var showLogoutDialog by remember { mutableStateOf(false) }
-    var appNotificationsEnabled by remember { mutableStateOf(true) }
 
     LaunchedEffect(user?.id) {
         val uid = user?.id.orEmpty()
@@ -384,6 +464,7 @@ private fun ProfileTab(
         uri?.let { selectedUri ->
             scope.launch {
                 val file = mediaCompressor.compressImage(context, selectedUri)
+                    ?: mediaCompressor.copyRawStream(context, selectedUri)
                 if (file == null) {
                     Toast.makeText(context, "تعذر معالجة صورة الحساب", Toast.LENGTH_SHORT).show()
                     return@launch
@@ -419,7 +500,7 @@ private fun ProfileTab(
                         IconButton(onClick = onInbox) {
                             Icon(Icons.Default.MailOutline, contentDescription = "صندوق الرسائل", tint = DeepCharcoalSlate)
                         }
-                        IconButton(onClick = { showSettings = true }) {
+                        IconButton(onClick = onSettings) {
                             Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = DeepCharcoalSlate)
                         }
                     }
@@ -441,7 +522,7 @@ private fun ProfileTab(
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
-                        onClick = { showEdit = true },
+                        onClick = onEditProfile,
                         modifier = Modifier.fillMaxWidth().height(46.dp),
                         shape = RoundedCornerShape(14.dp),
                         color = PureWhite,
@@ -496,99 +577,6 @@ private fun ProfileTab(
         }
     }
 
-    if (showEdit && user != null) {
-        MainEditProfileSheet(
-            user = user,
-            onDismiss = { showEdit = false },
-            onSave = { displayName, username, bio ->
-                profileViewModel.updateProfile(displayName, username, bio)
-                showEdit = false
-            }
-        )
-    }
-
-    if (showSettings) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showSettings = false },
-            sheetState = sheetState,
-            containerColor = PureWhite
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    "الإعدادات",
-                    color = DeepCharcoalSlate,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-                SettingsMenuRow(
-                    icon = Icons.Default.Edit,
-                    title = "تعديل الملف الشخصي",
-                    onClick = {
-                        showSettings = false
-                        showEdit = true
-                    }
-                )
-                SettingsMenuRow(
-                    icon = Icons.Default.Notifications,
-                    title = "إشعارات التطبيق",
-                    trailing = {
-                        Switch(
-                            checked = appNotificationsEnabled,
-                            onCheckedChange = { appNotificationsEnabled = it }
-                        )
-                    }
-                )
-                SettingsMenuRow(
-                    icon = Icons.Default.Info,
-                    title = "حول تطبيق ومضة",
-                    trailing = {
-                        Text("v1.0", color = MutedCoolGray, fontSize = 13.sp)
-                    }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                SettingsMenuRow(
-                    icon = Icons.Default.ExitToApp,
-                    title = "تسجيل الخروج",
-                    tint = Color(0xFFDC2626),
-                    onClick = {
-                        showSettings = false
-                        showLogoutDialog = true
-                    }
-                )
-            }
-        }
-    }
-
-    if (showLogoutDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            title = { Text("تسجيل الخروج", fontWeight = FontWeight.Bold) },
-            text = { Text("هل أنت متأكد من رغبتك في تسجيل الخروج من حسابك؟") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showLogoutDialog = false
-                    authViewModel.logout()
-                    onLogout()
-                }) {
-                    Text("نعم، تسجيل الخروج", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("إلغاء", color = MutedCoolGray)
-                }
-            },
-            containerColor = PureWhite
-        )
-    }
 }
 
 @Composable

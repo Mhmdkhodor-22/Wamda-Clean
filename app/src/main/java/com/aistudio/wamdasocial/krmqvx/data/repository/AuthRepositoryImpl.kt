@@ -223,7 +223,14 @@ class AuthRepositoryImpl : AuthRepository {
         }
     }
 
-    override suspend fun updateProfile(displayName: String, username: String, bio: String): Resource<User> {
+    override suspend fun updateProfile(
+        displayName: String,
+        username: String,
+        bio: String,
+        specialty: String,
+        website: String,
+        contactNumber: String
+    ): Resource<User> {
         return try {
             val firebaseAuth = getFirebaseAuth()
                 ?: return Resource.Error("خدمة الحساب غير متاحة")
@@ -235,7 +242,11 @@ class AuthRepositoryImpl : AuthRepository {
             val updates = mapOf(
                 "displayName" to displayName.trim(),
                 "username" to cleanUsername,
-                "bio" to bio.trim()
+                "bio" to bio.trim(),
+                "specialty" to specialty.trim(),
+                "title" to specialty.trim(),
+                "website" to website.trim(),
+                "contactNumber" to contactNumber.trim()
             )
             firestore.collection("users").document(uid).update(updates).await()
             Resource.Success(fetchUser(uid))

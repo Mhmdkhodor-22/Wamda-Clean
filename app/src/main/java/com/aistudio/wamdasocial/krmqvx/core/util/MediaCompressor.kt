@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
+import android.graphics.ImageDecoder
+import android.os.Build
 import android.net.Uri
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +20,16 @@ class MediaCompressor {
 
     suspend fun compressImage(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
         try {
+            val softwareBitmap: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val source = ImageDecoder.createSource(context.contentResolver, uri)
+                    ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                        decoder.isMutableRequired = true
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                }
+            } else null
+
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, bounds)
@@ -74,6 +86,18 @@ class MediaCompressor {
                 scaled.compress(Bitmap.CompressFormat.JPEG, 80, output)
             }
             if (scaled !== bitmap) scaled.recycle()
+            file.takeIf { it.length() > 0 }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun copyRawStream(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
+        try {
+            val file = File(context.cacheDir, "wamda_raw_${System.currentTimeMillis()}")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(file).use { output -> input.copyTo(output) }
+            } ?: return@withContext null
             file.takeIf { it.length() > 0 }
         } catch (_: Exception) {
             null

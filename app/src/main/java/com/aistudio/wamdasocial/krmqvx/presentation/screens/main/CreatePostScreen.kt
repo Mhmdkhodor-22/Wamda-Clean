@@ -133,6 +133,7 @@ fun CreatePostScreen(
                     }.getOrNull()
                 } else {
                     val file = mediaCompressor.compressImage(context, it)
+                        ?: mediaCompressor.copyRawStream(context, it)
                     if (file != null) {
                         compressedFile = file
                         imageBytes = file.readBytes()

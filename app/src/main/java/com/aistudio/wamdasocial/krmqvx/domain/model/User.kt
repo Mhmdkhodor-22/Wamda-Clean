@@ -5,5 +5,8 @@ data class User(
     val username: String = "",
     val displayName: String = "",
     val profileImageUrl: String = "",
-    val bio: String = ""
+    val bio: String = "",
+    val specialty: String = "",
+    val website: String = "",
+    val contactNumber: String = ""
 )

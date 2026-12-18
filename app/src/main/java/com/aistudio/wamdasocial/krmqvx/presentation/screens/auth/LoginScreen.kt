@@ -32,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,8 @@ import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
 import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 @Composable
 fun LoginScreen(
@@ -76,6 +79,7 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+    val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -231,7 +235,12 @@ fun LoginScreen(
                         onClick = { viewModel.login(email, password) }
                     )
                     Surface(
-                        onClick = { googleLauncher.launch(googleSignInClient.signInIntent) },
+                        onClick = {
+                            scope.launch {
+                                googleSignInClient.signOut().await()
+                                googleLauncher.launch(googleSignInClient.signInIntent)
+                            }
+                        },
                         enabled = !state.isLoading,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                         shape = RoundedCornerShape(18.dp),
