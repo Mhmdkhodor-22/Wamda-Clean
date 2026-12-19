@@ -164,7 +164,14 @@ class AuthRepositoryImpl : AuthRepository {
                                     username = username,
                                     profileImageUrl = avatar,
                                     bio = fireUser?.bio?.ifBlank { null }
-                                        ?: snapshot.getString("bio").orEmpty()
+                                        ?: snapshot.getString("bio").orEmpty(),
+                                    specialty = fireUser?.specialty?.ifBlank { null }
+                                        ?: snapshot.getString("title").orEmpty(),
+                                    website = fireUser?.website.orEmpty(),
+                                    contactNumber = fireUser?.contactNumber?.ifBlank { null }
+                                        ?: snapshot.getString("phone").orEmpty(),
+                                    isOnline = fireUser?.isOnline ?: false,
+                                    lastSeenAt = fireUser?.lastSeenAt ?: 0L
                                 )
 
                                 if (!snapshot.exists()) {
