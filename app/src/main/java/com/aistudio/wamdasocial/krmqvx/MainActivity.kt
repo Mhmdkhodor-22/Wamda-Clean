@@ -13,8 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import com.aistudio.wamdasocial.krmqvx.presentation.navigation.AppNavigation
 import com.aistudio.wamdasocial.krmqvx.core.theme.WamdaTheme
@@ -24,14 +22,20 @@ import com.aistudio.wamdasocial.krmqvx.core.localization.ArabicAppStrings
 import com.aistudio.wamdasocial.krmqvx.core.localization.EnglishAppStrings
 
 class MainActivity : ComponentActivity() {
+    private lateinit var preferences: WamdaPreferences
+    private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            "theme_mode" -> themeMode = preferences.themeMode
+            "app_language" -> language = preferences.language
+        }
+    }
     private var themeMode by mutableStateOf("system")
     private var language by mutableStateOf("ar")
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val preferences = WamdaPreferences(this)
+        preferences = WamdaPreferences(this)
         themeMode = preferences.themeMode
         language = preferences.language
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(language))
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -49,5 +53,15 @@ class MainActivity : ComponentActivity() {
                 ) { AppNavigation() }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        preferences.registerListener(preferenceListener)
+    }
+
+    override fun onStop() {
+        preferences.unregisterListener(preferenceListener)
+        super.onStop()
     }
 }
