@@ -224,15 +224,6 @@ class PostRepositoryImpl : PostRepository {
                 output.writeBytes("--$boundary\r\n")
                 output.writeBytes("Content-Disposition: form-data; name=\"upload_preset\"\r\n\r\n")
                 output.writeBytes("$uploadPreset\r\n")
-                if (resourceType == "video") {
-                    output.writeBytes("--$boundary\r\n")
-                    output.writeBytes("Content-Disposition: form-data; name=\"eager\"\r\n\r\n")
-                    output.writeBytes("c_limit,w_720,q_auto:eco,f_mp4\r\n")
-                } else {
-                    output.writeBytes("--$boundary\r\n")
-                    output.writeBytes("Content-Disposition: form-data; name=\"eager\"\r\n\r\n")
-                    output.writeBytes("c_limit,w_1080,q_auto:good,f_jpg\r\n")
-                }
                 output.writeBytes("--$boundary\r\n")
                 val fileName = if (resourceType == "video") "wamda-reel.mp4" else "wamda-post.jpg"
                 val contentType = if (resourceType == "video") "video/mp4" else "image/jpeg"
@@ -253,11 +244,7 @@ class PostRepositoryImpl : PostRepository {
                 throw IllegalStateException("Cloudinary HTTP $responseCode: ${cloudinaryMessage.ifBlank { "فشل رفع الملف" }}")
             }
             val json = JSONObject(response)
-            val eagerUrl = json.optJSONArray("eager")
-                ?.optJSONObject(0)
-                ?.optString("secure_url")
-                ?.ifBlank { null }
-            eagerUrl ?: json.optString("secure_url").ifBlank { null }
+            json.optString("secure_url").ifBlank { null }
                 ?: throw IllegalStateException("Cloudinary لم يُرجع رابط الملف بعد نجاح الرفع")
         } finally {
             connection.disconnect()
