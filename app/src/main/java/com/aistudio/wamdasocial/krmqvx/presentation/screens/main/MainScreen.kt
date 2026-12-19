@@ -404,6 +404,9 @@ fun MainScreen(
                     showSettings = false
                     authViewModel.logout()
                     onLogout()
+                },
+                onPreferencesChanged = { privateAccount, activityStatus, notifications ->
+                    profileViewModel.updatePreferences(privateAccount, activityStatus, notifications)
                 }
             )
         }
