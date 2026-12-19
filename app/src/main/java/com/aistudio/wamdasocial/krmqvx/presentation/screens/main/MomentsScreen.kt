@@ -329,11 +329,11 @@ fun CreateStoryScreen(
             previewUri = capturedUri
             cameraBitmap = null
             scope.launch {
-                val file = mediaCompressor.compressImage(context, capturedUri)
+                val file = mediaCompressor.copyRawStream(context, capturedUri)
                 if (file != null) {
                     compressedFile = file
                     bytes = file.readBytes()
-                    cameraBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes!!.size)
+                    cameraBitmap = null
                 } else {
                     bytes = null
                     previewUri = null
