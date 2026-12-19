@@ -199,7 +199,7 @@ fun MainScreen(
             .statusBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (selectedTab == MainTab.HOME.ordinal || selectedTab == MainTab.EXPLORE.ordinal) {
+            if (selectedTab == MainTab.HOME.ordinal) {
                 val isArabic = LocalLayoutDirection.current == LayoutDirection.Rtl
                 Row(
                     modifier = Modifier
@@ -232,7 +232,7 @@ fun MainScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                if (isArabic) stringResource(R.string.brand_name_ar) else stringResource(R.string.brand_name_en),
+                                if (isArabic) LocalAppStrings.current.brandArabic else LocalAppStrings.current.brandEnglish,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Black
