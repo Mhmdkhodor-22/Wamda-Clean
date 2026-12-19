@@ -4,6 +4,13 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Typeface
+import java.io.ByteArrayOutputStream
 import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.graphics.ImageDecoder
@@ -138,6 +145,67 @@ class MediaCompressor {
             ReelValidation(false, "الحد الأقصى لمدة الريلز 60 ثانية لتسريع النشر")
         } else {
             ReelValidation(true)
+        }
+    }
+
+    suspend fun renderStoryEdits(
+        sourceBytes: ByteArray,
+        filter: String,
+        overlayText: String,
+        sticker: String
+    ): ByteArray? = withContext(Dispatchers.Default) {
+        try {
+            val source = BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size)
+                ?: return@withContext null
+            val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(output)
+            val matrix = when (filter) {
+                "warm" -> ColorMatrix(floatArrayOf(
+                    1.08f, 0f, 0f, 0f, 8f, 0f, 1.02f, 0f, 0f, 2f,
+                    0f, 0f, 0.90f, 0f, -4f, 0f, 0f, 0f, 1f, 0f
+                ))
+                "cool" -> ColorMatrix(floatArrayOf(
+                    0.92f, 0f, 0f, 0f, -2f, 0f, 1.00f, 0f, 0f, 1f,
+                    0f, 0f, 1.10f, 0f, 8f, 0f, 0f, 0f, 1f, 0f
+                ))
+                "vivid" -> ColorMatrix().apply { setSaturation(1.35f) }
+                else -> ColorMatrix()
+            }
+            val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                colorFilter = ColorMatrixColorFilter(matrix)
+            }
+            canvas.drawBitmap(source, 0f, 0f, imagePaint)
+            if (overlayText.isNotBlank()) {
+                val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE
+                    textSize = (source.width * 0.075f).coerceIn(28f, 96f)
+                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    setShadowLayer(5f, 2f, 2f, Color.BLACK)
+                    textAlign = Paint.Align.CENTER
+                }
+                canvas.drawText(
+                    overlayText.take(120),
+                    source.width / 2f,
+                    source.height * 0.72f,
+                    textPaint
+                )
+            }
+            if (sticker.isNotBlank()) {
+                val stickerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    textSize = (source.width * 0.13f).coerceIn(48f, 160f)
+                    textAlign = Paint.Align.CENTER
+                    setShadowLayer(6f, 2f, 3f, Color.BLACK)
+                }
+                canvas.drawText(sticker, source.width / 2f, source.height * 0.48f, stickerPaint)
+            }
+            source.recycle()
+            ByteArrayOutputStream().use { stream ->
+                output.compress(Bitmap.CompressFormat.JPEG, 92, stream)
+                output.recycle()
+                stream.toByteArray()
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
