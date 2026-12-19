@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
 import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
@@ -33,6 +34,7 @@ import com.google.firebase.firestore.Query
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaPullToRefreshBox
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 private data class ChatPreview(
     val chatId: String = "",
@@ -338,11 +340,13 @@ private fun EmptyInboxState(message: String) {
 @Composable
 fun CreateNoteScreen(currentUser: User, onClose: () -> Unit) {
     val firestore = remember { FirebaseFirestore.getInstance() }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val strings = LocalAppStrings.current
     var noteText by remember(currentUser.id) { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var hasActiveNote by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(currentUser.id) {
         firestore.collection("notes").document(currentUser.id).get().addOnSuccessListener { doc ->
             val expiry = doc.getLong("noteExpiresAt") ?: doc.getLong("expiresAt") ?: 0L
@@ -363,21 +367,32 @@ fun CreateNoteScreen(currentUser: User, onClose: () -> Unit) {
                     enabled = !saving && noteText.isNotBlank(),
                     onClick = {
                         val clean = noteText.trim()
-                        if (clean.isNotBlank()) {
-                            saving = true
-                            val now = System.currentTimeMillis()
-                            firestore.collection("notes").document(currentUser.id).set(
-                                mapOf(
-                                    "userId" to currentUser.id,
-                                    "noteText" to clean,
-                                    "text" to clean,
-                                    "avatarUrl" to currentUser.profileImageUrl,
-                                    "createdAt" to now,
-                                    "expiresAt" to now + 24L * 60L * 60L * 1000L,
-                                    "noteExpiresAt" to now + 24L * 60L * 60L * 1000L
-                                )
-                            ).addOnSuccessListener { saving = false; onClose() }
-                                .addOnFailureListener { saving = false; error = "تعذر نشر الملاحظة، حاول مجدداً" }
+                        if (clean.isNotBlank() && !saving) {
+                            scope.launch {
+                                saving = true
+                                error = null
+                                try {
+                                    val now = System.currentTimeMillis()
+                                    val expiresAt = now + 24L * 60L * 60L * 1000L
+                                    firestore.collection("notes").document(currentUser.id).set(
+                                        mapOf(
+                                            "userId" to currentUser.id,
+                                            "noteText" to clean,
+                                            "text" to clean,
+                                            "avatarUrl" to currentUser.profileImageUrl,
+                                            "createdAt" to now,
+                                            "expiresAt" to expiresAt,
+                                            "noteExpiresAt" to expiresAt
+                                        )
+                                    ).await()
+                                    Toast.makeText(context, "تم نشر الملاحظة بنجاح", Toast.LENGTH_SHORT).show()
+                                    onClose()
+                                } catch (exception: Exception) {
+                                    error = exception.localizedMessage ?: exception.message ?: "تعذر نشر الملاحظة"
+                                } finally {
+                                    saving = false
+                                }
+                            }
                         }
                     }
                 ) { Text("مشاركة", fontWeight = FontWeight.Bold) }
@@ -418,10 +433,19 @@ fun CreateNoteScreen(currentUser: User, onClose: () -> Unit) {
                 TextButton(
                     enabled = !saving,
                     onClick = {
-                        saving = true
-                        firestore.collection("notes").document(currentUser.id).delete()
-                            .addOnSuccessListener { saving = false; onClose() }
-                            .addOnFailureListener { saving = false; error = "تعذر حذف الملاحظة" }
+                        if (!saving) scope.launch {
+                            saving = true
+                            error = null
+                            try {
+                                firestore.collection("notes").document(currentUser.id).delete().await()
+                                Toast.makeText(context, "تم حذف الملاحظة", Toast.LENGTH_SHORT).show()
+                                onClose()
+                            } catch (exception: Exception) {
+                                error = exception.localizedMessage ?: exception.message ?: "تعذر حذف الملاحظة"
+                            } finally {
+                                saving = false
+                            }
+                        }
                     },
                     modifier = Modifier.padding(top = 14.dp)
                 ) { Text("حذف الملاحظة", color = MaterialTheme.colorScheme.error) }
