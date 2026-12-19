@@ -37,7 +37,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 fun EditProfileScreen(
     user: User,
     onCancel: () -> Unit,
-    onSave: (String, String, String, String, String, String) -> Unit,
+    onSave: suspend (String, String, String, String, String, String) -> String?,
     onAvatarSelected: (ByteArray) -> Unit = {}
 ) {
     var displayName by remember(user.id) { mutableStateOf(user.displayName) }
@@ -47,6 +47,8 @@ fun EditProfileScreen(
     var website by remember(user.id) { mutableStateOf(user.website) }
     var contact by remember(user.id) { mutableStateOf(user.contactNumber) }
     var uploading by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
     val strings = LocalAppStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -77,9 +79,20 @@ fun EditProfileScreen(
                 Spacer(Modifier.weight(1f))
                 Text(strings.editProfile, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = {
-                    onSave(displayName.trim(), username.trim().removePrefix("@"), bio, specialty, website, contact)
-                }) { Text(strings.save, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
+                TextButton(
+                    enabled = !saving && !uploading,
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            saveError = onSave(displayName.trim(), username.trim().removePrefix("@"), bio, specialty, website, contact)
+                            saving = false
+                            if (saveError == null) onCancel()
+                        }
+                    }
+                ) {
+                    if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text(strings.save, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
             }
         }
     ) { padding ->
@@ -120,8 +133,11 @@ fun EditProfileScreen(
                     Text("جارٍ رفع الصورة…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            RichProfileField(displayName, { displayName = it }, strings.displayName)
-            RichProfileField(username, { username = it.removePrefix("@").lowercase() }, strings.username)
+            if (saveError != null) {
+                Text(saveError.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxWidth())
+            }
+            RichProfileField(displayName, { displayName = it; saveError = null }, strings.displayName)
+            RichProfileField(username, { username = it.removePrefix("@").lowercase(); saveError = null }, strings.username)
             RichProfileField(bio, { bio = it }, strings.bio, minLines = 3)
             RichProfileField(specialty, { specialty = it }, strings.specialty)
             RichProfileField(website, { website = it }, strings.website)
