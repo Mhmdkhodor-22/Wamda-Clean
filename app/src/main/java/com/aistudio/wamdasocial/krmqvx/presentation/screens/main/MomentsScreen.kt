@@ -517,6 +517,9 @@ fun CreateStoryScreen(
 }
 
 private fun storyPreviewFilter(filter: String): ColorFilter? {
+    if (filter == "vivid") {
+        return ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.35f) })
+    }
     val values = when (filter) {
         "warm" -> floatArrayOf(
             1.08f, 0f, 0f, 0f, 8f, 0f, 1.02f, 0f, 0f, 2f,
@@ -525,10 +528,6 @@ private fun storyPreviewFilter(filter: String): ColorFilter? {
         "cool" -> floatArrayOf(
             0.92f, 0f, 0f, 0f, -2f, 0f, 1.00f, 0f, 0f, 1f,
             0f, 0f, 1.10f, 0f, 8f, 0f, 0f, 0f, 1f, 0f
-        )
-        "vivid" -> floatArrayOf(
-            1.35f, 0f, 0f, 0f, 0f, 0f, 1.35f, 0f, 0f, 0f,
-            0f, 0f, 1.35f, 0f, 0f, 0f, 0f, 0f, 1f, 0f
         )
         else -> return null
     }
