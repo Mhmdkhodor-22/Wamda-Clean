@@ -125,8 +125,6 @@ class StoryRepositoryImpl : StoryRepository {
         try {
             DataOutputStream(connection.outputStream).use { output ->
                 output.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"upload_preset\"\r\n\r\n$uploadPreset\r\n")
-                output.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"eager\"\r\n\r\n")
-                output.writeBytes("c_limit,w_1080,q_auto:good,f_jpg\r\n")
                 output.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"wamda-story.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
                 output.write(bytes)
                 output.writeBytes("\r\n--$boundary--\r\n")
@@ -142,11 +140,7 @@ class StoryRepositoryImpl : StoryRepository {
                 throw IllegalStateException("Cloudinary HTTP $code: ${cloudinaryMessage.ifBlank { "فشل رفع الملف" }}")
             } else {
                 val json = JSONObject(body)
-                json.optJSONArray("eager")
-                    ?.optJSONObject(0)
-                    ?.optString("secure_url")
-                    ?.ifBlank { null }
-                    ?: json.optString("secure_url").ifBlank { null }
+                json.optString("secure_url").ifBlank { null }
                     ?: throw IllegalStateException("Cloudinary لم يُرجع رابط الملف بعد نجاح الرفع")
             }
         } finally {
