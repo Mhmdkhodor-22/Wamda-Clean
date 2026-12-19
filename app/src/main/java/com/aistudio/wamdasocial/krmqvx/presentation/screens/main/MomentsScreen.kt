@@ -348,6 +348,7 @@ fun CreateStoryScreen(
         if (state.successMessage != null) {
             mediaCompressor.delete(compressedFile)
             compressedFile = null
+            storyViewModel.clearMessages()
             onClose()
         }
     }
