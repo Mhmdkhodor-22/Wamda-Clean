@@ -124,7 +124,7 @@ fun ReelsScreen(
                         }
                     }
                     val strings = LocalAppStrings.current
-                    Text(if (LocalAppStrings.current == com.aistudio.wamdasocial.krmqvx.core.localization.ArabicAppStrings) "لا توجد ريلز بعد" else "No Reels yet", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(if (strings.brandArabic == "ومضة") "لا توجد ريلز بعد" else "No Reels yet", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Surface(
                         onClick = onCreateReel,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -257,7 +257,7 @@ private fun ReelPage(
                 Text("\u200E@${post.authorUsername.ifBlank { "wamda" }}", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
             Text(
-                post.caption.ifBlank { "لحظة ومضة جديدة ⚡" },
+                post.caption.ifBlank { if (strings.brandArabic == "ومضة") "لحظة ومضة جديدة ⚡" else "A new Wamda moment ⚡" },
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontSize = 14.sp,
                 maxLines = 3,
