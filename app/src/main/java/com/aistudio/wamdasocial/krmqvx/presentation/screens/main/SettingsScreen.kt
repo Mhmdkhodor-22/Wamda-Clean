@@ -33,7 +33,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
-    val isArabic = strings.brandArabic == "ومضة"
+    val isArabic = strings.arabic == "العربية"
     val preferences = remember(context) { WamdaPreferences(context) }
     var themeMode by remember { mutableStateOf(preferences.themeMode) }
     var language by remember { mutableStateOf(preferences.language) }
