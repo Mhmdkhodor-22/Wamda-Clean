@@ -62,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -414,7 +413,7 @@ fun CreatePostScreen(
                     onValueChange = { location = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(strings.location) },
-                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = RoyalIndigo) },
+                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
