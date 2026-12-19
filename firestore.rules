@@ -48,23 +48,21 @@ service cloud.firestore {
     }
 
     function isValidPrivateUser(data) {
-      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
              data.username is string && data.username.size() >= 2 && data.username.size() <= 30 &&
-             isOptionalString(data, 'email', 120) &&
-             isOptionalString(data, 'bio', 200) &&
-             isOptionalString(data, 'avatarUrl', 500) &&
+             data.profileImageUrl is string && data.bio is string && data.bio.size() <= 200 &&
              isOptionalString(data, 'specialty', 120) &&
+             isOptionalString(data, 'title', 120) &&
              isOptionalString(data, 'website', 500) &&
              isOptionalString(data, 'phone', 40) &&
-             isOptionalString(data, 'location', 120) &&
+             isOptionalString(data, 'contactNumber', 40) &&
              isOptionalBool(data, 'isPrivate') &&
-             isOptionalBool(data, 'showActivityStatus') &&
-             isOptionalBool(data, 'notificationsEnabled') &&
+             isOptionalBool(data, 'activityStatus') &&
+             isOptionalBool(data, 'appNotifications') &&
              isOptionalBool(data, 'isDeactivated') &&
              isOptionalBool(data, 'isOnline') &&
-             isValidTimestamp(data.createdAt) &&
-             isValidTimestamp(data.updatedAt);
+             (!('lastSeenAt' in data) || data.lastSeenAt is int);
     }
 
     function isValidPublicProfile(data) {
@@ -176,27 +174,26 @@ service cloud.firestore {
       allow create: if isSignedIn() &&
         isValidId(userId) &&
         request.auth.uid == userId &&
-        incoming().userId == request.auth.uid &&
-        incoming().keys().hasAll(['userId', 'displayName', 'username', 'createdAt', 'updatedAt']) &&
+        incoming().id == userId &&
+        incoming().keys().hasAll(['id', 'displayName', 'username', 'profileImageUrl', 'bio']) &&
         incoming().keys().hasOnly([
-          'userId', 'email', 'displayName', 'username', 'bio', 'avatarUrl',
-          'specialty', 'website', 'phone', 'location',
-          'isPrivate', 'showActivityStatus', 'notificationsEnabled', 'isDeactivated', 'isOnline',
-          'createdAt', 'updatedAt'
+          'id', 'userId', 'email', 'displayName', 'username', 'profileImageUrl',
+          'avatarUrl', 'bio', 'specialty', 'title', 'website', 'phone',
+          'contactNumber', 'isPrivate', 'activityStatus', 'appNotifications',
+          'isDeactivated', 'isOnline', 'lastSeenAt', 'createdAt', 'updatedAt'
         ]) &&
         isValidPrivateUser(incoming());
 
       allow update: if isSignedIn() &&
         isValidId(userId) &&
         request.auth.uid == userId &&
+        incoming().id == existing().id &&
         isValidPrivateUser(incoming()) &&
-        incoming().userId == existing().userId &&
-        incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'email', 'displayName', 'username', 'bio', 'avatarUrl',
-          'specialty', 'website', 'phone', 'location',
-          'isPrivate', 'showActivityStatus', 'notificationsEnabled', 'isDeactivated', 'isOnline',
-          'updatedAt'
+          'displayName', 'username', 'profileImageUrl', 'bio', 'specialty',
+          'title', 'website', 'phone', 'contactNumber', 'isPrivate',
+          'activityStatus', 'appNotifications', 'isDeactivated', 'isOnline',
+          'lastSeenAt', 'email', 'avatarUrl', 'updatedAt'
         ]);
 
       allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
