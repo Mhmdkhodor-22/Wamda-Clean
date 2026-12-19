@@ -205,7 +205,7 @@ fun InboxScreen(
                             avatarUrl = chat.otherUser.profileImageUrl,
                             timestamp = relativeMessageTime(chat.lastTimestamp, strings.now),
                             unreadCount = chat.unreadCount,
-                            online = false
+                            online = chat.otherUser.isOnline
                         ) { onOpenChat(chat.otherUser) }
                     }
                     if (filteredChats.isEmpty()) item {
