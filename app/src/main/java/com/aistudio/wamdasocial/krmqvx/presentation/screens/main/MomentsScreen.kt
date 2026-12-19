@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -501,7 +502,7 @@ fun CreateStoryScreen(
                     loading = state.isPublishing,
                     onClick = {
                         scope.launch {
-                            val edited = mediaCompressor.renderStoryEdits(bytes!!, selectedFilter, textOverlay, selectedSticker, 0.5f + textDragX / size.width.coerceAtLeast(1), 0.72f + textDragY / size.height.coerceAtLeast(1), 0.5f + stickerDragX / size.width.coerceAtLeast(1), 0.48f + stickerDragY / size.height.coerceAtLeast(1), if (textAmber) android.graphics.Color.rgb(245, 158, 11) else android.graphics.Color.WHITE, textBackground)
+                            val edited = mediaCompressor.renderStoryEdits(bytes!!, selectedFilter, textOverlay, selectedSticker, 0.5f + textDragX / context.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f), 0.72f + textDragY / context.resources.displayMetrics.heightPixels.toFloat().coerceAtLeast(1f), 0.5f + stickerDragX / context.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f), 0.48f + stickerDragY / context.resources.displayMetrics.heightPixels.toFloat().coerceAtLeast(1f), if (textAmber) android.graphics.Color.rgb(245, 158, 11) else android.graphics.Color.WHITE, textBackground)
                             if (edited != null) storyViewModel.createStory(user, edited, textOverlay = textOverlay, filter = selectedFilter)
                             else android.widget.Toast.makeText(context, if (strings.english == "English") "Could not process this moment" else "تعذرت معالجة اللحظة", android.widget.Toast.LENGTH_LONG).show()
                         }
