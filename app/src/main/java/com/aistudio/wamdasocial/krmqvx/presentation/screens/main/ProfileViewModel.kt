@@ -18,6 +18,8 @@ class ProfileViewModel(
     private val repository: AuthRepository = AuthRepositoryImpl()
 ) : ViewModel() {
     private val _user = MutableStateFlow<User?>(null)
+    private val _profileImageError = MutableStateFlow<String?>(null)
+    val profileImageError: StateFlow<String?> = _profileImageError.asStateFlow()
     val user: StateFlow<User?> = _user.asStateFlow()
 
     init {
@@ -47,11 +49,17 @@ class ProfileViewModel(
 
     fun updateProfileImage(imageBytes: ByteArray) {
         viewModelScope.launch {
+            _profileImageError.value = null
             when (val result = repository.updateProfileImage(imageBytes)) {
                 is Resource.Success -> _user.value = result.data
-                is Resource.Error, Resource.Loading -> Unit
+                is Resource.Error -> _profileImageError.value = result.message
+                Resource.Loading -> Unit
             }
         }
+    }
+
+    fun clearProfileImageError() {
+        _profileImageError.value = null
     }
 
     fun updatePreferences(privateAccount: Boolean? = null, activityStatus: Boolean? = null, notifications: Boolean? = null) {
