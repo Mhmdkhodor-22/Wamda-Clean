@@ -495,6 +495,9 @@ fun CreateStoryScreen(
                         )
                     }
                 }
+                if (state.errorMessage != null) {
+                    Text(state.errorMessage!!, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                }
                 WamdaGradientButton(
                     text = if (state.isPublishing) strings.loadingPosts else strings.shareMoment,
                     enabled = !state.isPublishing,
