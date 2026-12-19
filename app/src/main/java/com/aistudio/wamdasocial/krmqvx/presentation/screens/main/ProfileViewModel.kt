@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import com.aistudio.wamdasocial.krmqvx.core.utils.Resource
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 
 class ProfileViewModel(
     private val repository: AuthRepository = AuthRepositoryImpl()
@@ -30,11 +32,17 @@ class ProfileViewModel(
         }
     }
 
-    fun refresh() {
-        viewModelScope.launch {
-            runCatching { repository.getCurrentUser().firstOrNull() }
-                .onSuccess { refreshed -> if (refreshed != null) _user.value = refreshed }
+    fun refresh(userId: String, onComplete: (() -> Unit)? = null) {
+        if (userId.isBlank()) {
+            onComplete?.invoke()
+            return
         }
+        FirebaseFirestore.getInstance().collection("users").document(userId)
+            .get(Source.SERVER)
+            .addOnSuccessListener { snapshot ->
+                snapshot.toObject(User::class.java)?.let { _user.value = it.copy(id = snapshot.id) }
+            }
+            .addOnCompleteListener { onComplete?.invoke() }
     }
 
     fun updateProfileImage(imageBytes: ByteArray) {
