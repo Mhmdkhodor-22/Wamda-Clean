@@ -23,7 +23,8 @@ class UserRepositoryImpl(
         Resource.Error(error.message ?: "تعذر تحميل بيانات المستخدم")
     }
 
-    override suspend fun updateUser(user: User): Resource<User> = try {
+    override suspend fun updateUser(user: User): Resource<User> {
+        return try {
         if (user.id.isBlank()) return Resource.Error("معرّف المستخدم غير صالح")
         val cleanUsername = user.username.trim().removePrefix("@").lowercase()
         if (cleanUsername.isBlank() || !cleanUsername.matches(Regex("^[a-z0-9._]{3,24}$"))) {
@@ -53,8 +54,9 @@ class UserRepositoryImpl(
         )
         firestore.collection("users").document(user.id).set(values, SetOptions.merge()).await()
         Resource.Success(user.copy(username = cleanUsername))
-    } catch (error: Exception) {
-        Resource.Error(error.message ?: "تعذر حفظ بيانات المستخدم")
+        } catch (error: Exception) {
+            Resource.Error(error.message ?: "تعذر حفظ بيانات المستخدم")
+        }
     }
 
     override fun observeStories(): Flow<Resource<List<Story>>> = callbackFlow {
