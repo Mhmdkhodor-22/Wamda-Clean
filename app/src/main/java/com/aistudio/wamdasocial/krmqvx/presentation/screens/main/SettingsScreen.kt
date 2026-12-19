@@ -160,13 +160,13 @@ fun SettingsScreen(
 
             SettingsSectionTitle(if (isArabic) "إدارة الحساب" else "Account management")
             SettingsSurface(onClick = { showDeactivate = true }) {
-                Icon(Icons.Default.PauseCircleOutline, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                Icon(Icons.Default.Pause, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.width(12.dp))
                 Text(if (isArabic) "تعطيل الحساب مؤقتاً" else "Deactivate account", modifier = Modifier.weight(1f))
                 Icon(Icons.Default.ChevronRight, contentDescription = null)
             }
             SettingsSurface(onClick = { showDelete = true }) {
-                Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.width(12.dp))
                 Text(if (isArabic) "حذف الحساب نهائياً" else "Permanently delete account", color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.error)
