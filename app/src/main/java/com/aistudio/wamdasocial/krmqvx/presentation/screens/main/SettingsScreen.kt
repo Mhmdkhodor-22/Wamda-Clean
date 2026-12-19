@@ -28,7 +28,8 @@ fun SettingsScreen(
     onClose: () -> Unit,
     onAccountSwitcher: () -> Unit,
     onChangePassword: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onPreferencesChanged: (Boolean?, Boolean?, Boolean?) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
@@ -124,13 +125,13 @@ fun SettingsScreen(
 
             SettingsSectionTitle(strings.privacySecurity)
             SettingsToggle(privateAccount, strings.privateAccount) {
-                privateAccount = it; savePreference("isPrivate", it)
+                privateAccount = it; savePreference("isPrivate", it); onPreferencesChanged(it, null, null)
             }
             SettingsToggle(activityStatus, strings.activityStatus) {
-                activityStatus = it; savePreference("activityStatus", it)
+                activityStatus = it; savePreference("activityStatus", it); onPreferencesChanged(null, it, null)
             }
             SettingsToggle(notifications, strings.appNotifications) {
-                notifications = it; savePreference("appNotifications", it)
+                notifications = it; savePreference("appNotifications", it); onPreferencesChanged(null, null, it)
             }
             SettingsSurface(onClick = {
                 val current = auth.currentUser
