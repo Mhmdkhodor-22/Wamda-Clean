@@ -546,6 +546,25 @@ service cloud.firestore {
       }
     }
 
+    // --- 24-hour profile notes ---
+    match /notes/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'noteText', 'text', 'avatarUrl', 'createdAt', 'expiresAt', 'noteExpiresAt']) &&
+        incoming().keys().hasOnly(['userId', 'noteText', 'text', 'avatarUrl', 'createdAt', 'expiresAt', 'noteExpiresAt']) &&
+        incoming().noteText is string && incoming().noteText.size() >= 1 && incoming().noteText.size() <= 60 &&
+        incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 60 &&
+        incoming().avatarUrl is string &&
+        incoming().createdAt is int &&
+        incoming().expiresAt is int &&
+        incoming().noteExpiresAt is int &&
+        incoming().expiresAt > incoming().createdAt &&
+        incoming().noteExpiresAt == incoming().expiresAt;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
     match /usernames/{username} {
       allow get: if isSignedIn();
       allow list: if false;
