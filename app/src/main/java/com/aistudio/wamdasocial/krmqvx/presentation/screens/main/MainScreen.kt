@@ -464,16 +464,25 @@ private fun HomeFeed(
     onOpenProfile: (String) -> Unit
 ) {
     var isRefreshing by remember { mutableStateOf(false) }
-    val refreshScope = rememberCoroutineScope()
+    var completedRefreshes by remember { mutableIntStateOf(0) }
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            delay(6_000)
+            isRefreshing = false
+        }
+    }
     WamdaPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
-            if (!isRefreshing) refreshScope.launch {
+            if (!isRefreshing) {
                 isRefreshing = true
-                postViewModel.refresh()
-                storyViewModel.refresh()
-                delay(850)
-                isRefreshing = false
+                completedRefreshes = 0
+                val onListenerUpdated = {
+                    completedRefreshes++
+                    if (completedRefreshes >= 2) isRefreshing = false
+                }
+                postViewModel.refresh(onListenerUpdated)
+                storyViewModel.refresh(onListenerUpdated)
             }
         },
         modifier = Modifier.fillMaxSize()
@@ -547,16 +556,26 @@ private fun ProfileTab(
     var followers by remember { mutableIntStateOf(0) }
     var following by remember { mutableIntStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var completedRefreshes by remember { mutableIntStateOf(0) }
     var refreshVersion by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            delay(6_000)
+            isRefreshing = false
+        }
+    }
 
     LaunchedEffect(user?.id, refreshVersion) {
         val uid = user?.id.orEmpty()
         if (uid.isNotBlank()) {
             val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-            firestore.collection("users").document(uid).get().addOnSuccessListener { snapshot ->
-                followers = (snapshot.get("followers") as? List<*>)?.size ?: 0
-                following = (snapshot.get("following") as? List<*>)?.size ?: 0
-            }
+            firestore.collection("users").document(uid)
+                .get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener { snapshot ->
+                    followers = (snapshot.get("followers") as? List<*>)?.size ?: 0
+                    following = (snapshot.get("following") as? List<*>)?.size ?: 0
+                }
         }
     }
 
@@ -581,13 +600,16 @@ private fun ProfileTab(
     WamdaPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
-            if (!isRefreshing) scope.launch {
+            if (!isRefreshing) {
                 isRefreshing = true
+                completedRefreshes = 0
                 refreshVersion++
-                profileViewModel.refresh()
-                postViewModel.refresh()
-                delay(850)
-                isRefreshing = false
+                val onListenerUpdated = {
+                    completedRefreshes++
+                    if (completedRefreshes >= 2) isRefreshing = false
+                }
+                profileViewModel.refresh(user?.id.orEmpty(), onListenerUpdated)
+                postViewModel.refresh(onListenerUpdated)
             }
         },
         modifier = Modifier.fillMaxSize()
