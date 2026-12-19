@@ -135,8 +135,8 @@ fun WamdaPullToRefreshBox(
 
     Box(
         modifier = modifier.nestedScroll(nestedScrollConnection),
-        content = content
-    ) {
+        content = {
+            content()
         if (isRefreshing || pullDistance > 0f) {
             Box(
                 modifier = Modifier
@@ -169,5 +169,6 @@ fun WamdaPullToRefreshBox(
                 )
             }
         }
-    }
+        }
+    )
 }
