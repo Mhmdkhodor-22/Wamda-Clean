@@ -60,10 +60,17 @@ fun EditProfileScreen(
             if (file == null) {
                 Toast.makeText(context, strings.profileImageError, Toast.LENGTH_SHORT).show()
             } else {
-                runCatching { file.readBytes() }
-                    .onSuccess(onAvatarSelected)
-                    .onFailure { Toast.makeText(context, strings.profileImageError, Toast.LENGTH_SHORT).show() }
-                compressor.delete(file)
+                try {
+                    onAvatarSelected(file.readBytes())
+                } catch (exception: Exception) {
+                    Toast.makeText(
+                        context,
+                        exception.localizedMessage ?: strings.profileImageError,
+                        Toast.LENGTH_LONG
+                    ).show()
+                } finally {
+                    compressor.delete(file)
+                }
             }
             uploading = false
         }
