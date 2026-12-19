@@ -144,9 +144,12 @@ fun CreatePostScreen(
                         selectedMediaMime = ""
                         return@launch
                     }
-                    imageBytes = runCatching {
-                        context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }
-                    }.getOrNull()
+                    imageBytes = mediaCompressor.readBytesLimited(context, it, 30L * 1024 * 1024)
+                    if (imageBytes == null) {
+                        mediaError = if (strings.arabic == "Arabic") "Video exceeds the 30 MB limit or cannot be read" else "حجم الفيديو يتجاوز 30 ميغابايت أو تعذرت قراءته"
+                        imageUri = null
+                        selectedMediaMime = ""
+                    }
                 } else {
                     val file = mediaCompressor.compressImage(context, it)
                         ?: mediaCompressor.copyRawStream(context, it)
