@@ -341,7 +341,7 @@ fun CreatePostScreen(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
+                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(if (imageUri == null && cameraBitmap == null) strings.gallery else if (strings.arabic == "Arabic") "Change" else "تغيير", color = MaterialTheme.colorScheme.onSurface)
                         }
@@ -381,7 +381,7 @@ fun CreatePostScreen(
                         },
                         modifier = Modifier.align(Alignment.End)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = null, tint = MutedCoolGray)
+                        Icon(Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(strings.removeImage, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -435,7 +435,7 @@ fun CreatePostScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("السماح بالتعليقات", color = DeepCharcoalSlate, fontWeight = FontWeight.SemiBold)
+                            Text(strings.allowComments, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                             Text(if (allowComments) strings.commentsEnabled else strings.commentsDisabled, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
                         Switch(checked = allowComments, onCheckedChange = { allowComments = it })
