@@ -162,11 +162,10 @@ fun InboxScreen(
         WamdaPullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = {
-                if (!isRefreshing) refreshScope.launch {
+                if (!isRefreshing) {
                     isRefreshing = true
+                    completedRefreshSnapshots = 0
                     refreshKey++
-                    delay(850)
-                    isRefreshing = false
                 }
             },
             modifier = Modifier.padding(padding).fillMaxSize()
