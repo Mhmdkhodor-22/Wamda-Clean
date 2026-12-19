@@ -8,6 +8,7 @@ import com.aistudio.wamdasocial.krmqvx.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import com.aistudio.wamdasocial.krmqvx.core.utils.Resource
 
@@ -26,6 +27,13 @@ class ProfileViewModel(
             } catch (_: Exception) {
                 _user.value = null
             }
+        }
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            runCatching { repository.getCurrentUser().firstOrNull() }
+                .onSuccess { refreshed -> if (refreshed != null) _user.value = refreshed }
         }
     }
 
