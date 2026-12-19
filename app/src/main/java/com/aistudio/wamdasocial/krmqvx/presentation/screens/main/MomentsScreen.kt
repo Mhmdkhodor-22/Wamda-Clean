@@ -22,6 +22,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -252,6 +260,7 @@ fun StoryViewerScreen(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun CreateStoryScreen(
     storyViewModel: StoryViewModel,
     user: User,
@@ -277,6 +286,7 @@ fun CreateStoryScreen(
     var selectedEmoji by remember { mutableStateOf("") }
     val mediaCompressor = remember { MediaCompressor() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val textOverlayRequester = remember { BringIntoViewRequester() }
 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
@@ -393,14 +403,15 @@ fun CreateStoryScreen(
         }
         if (bytes != null) {
             Column(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (showTextOverlay) {
                     OutlinedTextField(
                         value = textOverlay,
                         onValueChange = { textOverlay = it },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(textOverlayRequester)
+                            .onFocusEvent { if (it.isFocused) scope.launch { textOverlayRequester.bringIntoView() } },
                         label = { Text(strings.textOverlay) },
                         shape = RoundedCornerShape(16.dp)
                     )
