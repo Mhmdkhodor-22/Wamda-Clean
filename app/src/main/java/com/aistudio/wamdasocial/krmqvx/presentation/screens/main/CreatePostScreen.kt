@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
@@ -84,7 +85,7 @@ import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import androidx.compose.foundation.ExperimentalFoundationApi
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, UnstableApi::class)
 fun CreatePostScreen(
     postViewModel: PostViewModel,
     user: User,
