@@ -26,60 +26,65 @@ class MediaCompressor {
     data class ReelValidation(val isValid: Boolean, val errorMessage: String? = null)
 
     suspend fun compressImage(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
+        val originalFile = copyUriToCacheFile(context, uri) ?: return@withContext null
+        var decoded: Bitmap? = null
+        var oriented: Bitmap? = null
+        var compressedFile: File? = null
         try {
-            val softwareBitmap: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                runCatching {
-                    val source = ImageDecoder.createSource(context.contentResolver, uri)
-                    ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
-                        decoder.isMutableRequired = true
-                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                    }
-                }.getOrNull()
-            } else null
-
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, bounds)
-            } ?: return@withContext null
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+            BitmapFactory.decodeFile(originalFile.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext originalFile
 
-            val decodeOptions = BitmapFactory.Options().apply {
+            val options = BitmapFactory.Options().apply {
                 inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 1440)
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            val decoded = softwareBitmap?.let { source ->
-                val longest = maxOf(source.width, source.height)
-                if (longest <= 1440) source
-                else Bitmap.createScaledBitmap(
-                    source,
-                    if (source.width >= source.height) 1440 else (source.width * 1440f / source.height).toInt().coerceAtLeast(1),
-                    if (source.height >= source.width) 1440 else (source.height * 1440f / source.width).toInt().coerceAtLeast(1),
-                    true
-                ).also { if (it !== source) source.recycle() }
-            } ?: context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOptions)
-            } ?: return@withContext null
+            decoded = BitmapFactory.decodeFile(originalFile.absolutePath, options)
+                ?: return@withContext originalFile
 
-            val orientation = context.contentResolver.openInputStream(uri)?.use { stream ->
-                ExifInterface(stream).getAttributeInt(
+            val orientation = runCatching {
+                ExifInterface(originalFile.absolutePath).getAttributeInt(
                     ExifInterface.TAG_ORIENTATION,
                     ExifInterface.ORIENTATION_NORMAL
                 )
-            } ?: ExifInterface.ORIENTATION_NORMAL
-
-            val rotated = applyExifOrientation(decoded, orientation)
-            if (rotated !== decoded) decoded.recycle()
-
-            val file = File(context.cacheDir, "wamda_image_${System.currentTimeMillis()}.jpg")
-            FileOutputStream(file).use { output ->
-                rotated.compress(Bitmap.CompressFormat.JPEG, 90, output)
+            }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+            oriented = applyExifOrientation(decoded!!, orientation)
+            val bitmapToWrite = oriented!!
+            compressedFile = File.createTempFile("wamda_compressed_", ".jpg", context.cacheDir)
+            val wrote = FileOutputStream(compressedFile!!).use { output ->
+                bitmapToWrite.compress(Bitmap.CompressFormat.JPEG, 88, output)
             }
-            if (rotated !== decoded) rotated.recycle()
-            else rotated.recycle()
-            file.takeIf { it.length() > 0 }
+            if (!wrote || compressedFile!!.length() == 0L) {
+                compressedFile!!.delete()
+                return@withContext originalFile
+            }
+            originalFile.delete()
+            compressedFile
         } catch (_: OutOfMemoryError) {
-            null
+            compressedFile?.delete()
+            originalFile
         } catch (_: Exception) {
+            compressedFile?.delete()
+            originalFile
+        } finally {
+            if (oriented != null && oriented !== decoded) oriented?.recycle()
+            decoded?.recycle()
+        }
+    }
+
+    suspend fun copyUriToCacheFile(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
+        var target: File? = null
+        try {
+            target = File.createTempFile("wamda_uri_", ".tmp", context.cacheDir)
+            val input = context.contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("تعذر فتح الملف المحدد: $uri")
+            input.use { source ->
+                FileOutputStream(target).use { destination -> source.copyTo(destination) }
+            }
+            if (target.length() <= 0L) throw IllegalStateException("الملف المحدد فارغ أو تعذرت قراءته")
+            target
+        } catch (_: Exception) {
+            target?.delete()
             null
         }
     }
@@ -128,17 +133,8 @@ class MediaCompressor {
         }
     }
 
-    suspend fun copyRawStream(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
-        try {
-            val file = File(context.cacheDir, "wamda_raw_${System.currentTimeMillis()}")
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(file).use { output -> input.copyTo(output) }
-            } ?: return@withContext null
-            file.takeIf { it.length() > 0 }
-        } catch (_: Exception) {
-            null
-        }
-    }
+    suspend fun copyRawStream(context: Context, uri: Uri): File? =
+        copyUriToCacheFile(context, uri)
 
     suspend fun validateReel(context: Context, uri: Uri): ReelValidation = withContext(Dispatchers.IO) {
         val size = context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
