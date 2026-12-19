@@ -56,7 +56,7 @@ fun EditProfileScreen(
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
             uploading = true
-            val file = compressor.compressImage(context, uri) ?: compressor.copyRawStream(context, uri)
+            val file = compressor.compressImage(context, uri)
             if (file == null) {
                 Toast.makeText(context, strings.profileImageError, Toast.LENGTH_SHORT).show()
             } else {
