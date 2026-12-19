@@ -28,13 +28,13 @@ class MediaCompressor {
     suspend fun compressImage(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
         try {
             val softwareBitmap: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
+                runCatching {
                     val source = ImageDecoder.createSource(context.contentResolver, uri)
                     ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
                         decoder.isMutableRequired = true
                         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                     }
-                }
+                }.getOrNull()
             } else null
 
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
