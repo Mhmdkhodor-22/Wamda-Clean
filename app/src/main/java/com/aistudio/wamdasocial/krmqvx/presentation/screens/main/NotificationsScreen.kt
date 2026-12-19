@@ -35,9 +35,16 @@ fun NotificationsScreen(userId: String, onClose: () -> Unit) {
     var notifications by remember { mutableStateOf<List<AppNotification>>(emptyList()) }
     var isRefreshing by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
-    val refreshScope = rememberCoroutineScope()
+
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            delay(6_000)
+            isRefreshing = false
+        }
+    }
 
     DisposableEffect(userId, refreshKey) {
+        val activeRefreshKey = refreshKey
         val registration = FirebaseFirestore.getInstance().collection("notifications")
             .whereEqualTo("userId", userId)
             .orderBy("createdAt", Query.Direction.DESCENDING)
@@ -50,6 +57,7 @@ fun NotificationsScreen(userId: String, onClose: () -> Unit) {
                         createdAt = it.getLong("createdAt") ?: 0L
                     )
                 }.orEmpty()
+                if (isRefreshing && activeRefreshKey == refreshKey) isRefreshing = false
             }
         onDispose { registration.remove() }
     }
@@ -69,11 +77,9 @@ fun NotificationsScreen(userId: String, onClose: () -> Unit) {
         WamdaPullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = {
-                if (!isRefreshing) refreshScope.launch {
+                if (!isRefreshing) {
                     isRefreshing = true
                     refreshKey++
-                    delay(850)
-                    isRefreshing = false
                 }
             },
             modifier = Modifier.fillMaxSize().padding(padding)
