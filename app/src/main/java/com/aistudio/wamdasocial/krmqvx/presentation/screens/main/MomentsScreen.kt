@@ -63,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -118,7 +117,7 @@ fun MomentsStrip(
                             modifier = Modifier.size(58.dp),
                             shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, CoolBorder)
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Icon(Icons.Default.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(18.dp).fillMaxSize())
                         }
@@ -384,7 +383,7 @@ fun CreateStoryScreen(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Surface(modifier = Modifier.size(58.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                Icon(Icons.Default.Add, null, tint = RoyalIndigo, modifier = Modifier.padding(16.dp))
+                                Icon(Icons.Default.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(strings.gallery, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
