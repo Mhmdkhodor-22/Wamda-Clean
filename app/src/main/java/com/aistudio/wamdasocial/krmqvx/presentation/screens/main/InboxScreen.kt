@@ -60,6 +60,9 @@ fun InboxScreen(
             users = snapshot?.documents.orEmpty().mapNotNull { doc ->
                 doc.toObject(User::class.java)?.copy(id = doc.id)
             }.filter { it.id != currentUser.id }
+            chats = chats.map { chat ->
+                chat.copy(otherUser = users.firstOrNull { it.id == chat.otherUser.id } ?: chat.otherUser)
+            }
         }
         val notesListener = firestore.collection("notes")
             .whereGreaterThan("expiresAt", System.currentTimeMillis())
@@ -307,7 +310,7 @@ fun CreateNoteScreen(currentUser: User, onClose: () -> Unit) {
     var hasActiveNote by remember { mutableStateOf(false) }
     LaunchedEffect(currentUser.id) {
         firestore.collection("notes").document(currentUser.id).get().addOnSuccessListener { doc ->
-            val expiry = doc.getLong("expiresAt") ?: 0L
+            val expiry = doc.getLong("noteExpiresAt") ?: doc.getLong("expiresAt") ?: 0L
             if (expiry > System.currentTimeMillis()) {
                 noteText = doc.getString("noteText") ?: doc.getString("text").orEmpty()
                 hasActiveNote = noteText.isNotBlank()
@@ -335,7 +338,8 @@ fun CreateNoteScreen(currentUser: User, onClose: () -> Unit) {
                                     "text" to clean,
                                     "avatarUrl" to currentUser.profileImageUrl,
                                     "createdAt" to now,
-                                    "expiresAt" to now + 24L * 60L * 60L * 1000L
+                                    "expiresAt" to now + 24L * 60L * 60L * 1000L,
+                                    "noteExpiresAt" to now + 24L * 60L * 60L * 1000L
                                 )
                             ).addOnSuccessListener { saving = false; onClose() }
                                 .addOnFailureListener { saving = false; error = "تعذر نشر الملاحظة، حاول مجدداً" }
