@@ -60,7 +60,7 @@ fun ExploreScreen(
 
     LaunchedEffect(isRefreshing) {
         if (isRefreshing) {
-            delay(6_000)
+            delay(5_000)
             isRefreshing = false
         }
     }
@@ -74,7 +74,7 @@ fun ExploreScreen(
                 }
                 if (isRefreshing && activeRefreshKey == refreshKey) {
                     completedRefreshes++
-                    if (completedRefreshes >= 2) isRefreshing = false
+                    if (completedRefreshes >= 1) isRefreshing = false
                 }
             }
         onDispose { registration.remove() }
