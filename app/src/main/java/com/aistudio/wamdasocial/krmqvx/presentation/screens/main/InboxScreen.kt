@@ -194,7 +194,7 @@ fun InboxScreen(
                             avatarUrl = person.profileImageUrl,
                             timestamp = "",
                             unreadCount = 0,
-                            online = false
+                            online = person.isOnline
                         ) { onOpenChat(person) }
                     }
                     if (filteredUsers.isEmpty()) item {
