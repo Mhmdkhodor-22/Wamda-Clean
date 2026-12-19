@@ -126,6 +126,7 @@ fun MainScreen(
     val authState by authViewModel.uiState.collectAsState()
     val postState by postViewModel.uiState.collectAsState()
     val profileUser by profileViewModel.user.collectAsState()
+    val profileImageError by profileViewModel.profileImageError.collectAsState()
     val user = profileUser ?: authState.currentUser
     var selectedTab by remember { mutableIntStateOf(MainTab.HOME.ordinal) }
     var showCreatePost by remember { mutableStateOf(false) }
@@ -143,6 +144,12 @@ fun MainScreen(
     var selectedUserId by remember { mutableStateOf<String?>(null) }
     var selectedChatUser by remember { mutableStateOf<User?>(null) }
     val context = LocalContext.current
+    LaunchedEffect(profileImageError) {
+        profileImageError?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            profileViewModel.clearProfileImageError()
+        }
+    }
     DisposableEffect(user?.id, user?.activityStatus) {
         val uid = user?.id.orEmpty()
         val userRef = if (uid.isBlank()) null else com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("users").document(uid)
