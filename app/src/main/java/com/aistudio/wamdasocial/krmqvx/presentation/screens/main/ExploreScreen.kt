@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
+import com.aistudio.wamdasocial.krmqvx.core.components.WamdaPullToRefreshBox
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.aistudio.wamdasocial.krmqvx.domain.model.Post
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import com.google.firebase.firestore.FirebaseFirestore
@@ -51,6 +54,8 @@ fun ExploreScreen(
     var query by remember { mutableStateOf("") }
     var users by remember { mutableStateOf<List<User>>(emptyList()) }
     var selectedPost by remember { mutableStateOf<Post?>(null) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    val refreshScope = rememberCoroutineScope()
 
     DisposableEffect(Unit) {
         val registration = FirebaseFirestore.getInstance().collection("users")
@@ -75,6 +80,18 @@ fun ExploreScreen(
             .sortedByDescending { it.createdAt }
     }
 
+    WamdaPullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            if (!isRefreshing) refreshScope.launch {
+                isRefreshing = true
+                postViewModel.refresh()
+                delay(850)
+                isRefreshing = false
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     Column(
         modifier = Modifier.fillMaxSize()
@@ -186,6 +203,7 @@ fun ExploreScreen(
             selectedPost = null
             onComments(post)
         })
+    }
     }
     }
 }
