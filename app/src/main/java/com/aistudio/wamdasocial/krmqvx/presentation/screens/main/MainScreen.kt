@@ -1,6 +1,7 @@
 package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -36,7 +37,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Info
@@ -150,6 +151,28 @@ fun MainScreen(
             selectedChatUser != null ||
             selectedUserId != null
 
+    // These screens are local overlays inside MainScreen, so they need an explicit
+    // system-back handler instead of allowing Android to finish the Activity.
+    BackHandler(enabled = showFullScreenRoute || selectedTab != MainTab.HOME.ordinal) {
+        when {
+            selectedChatUser != null -> selectedChatUser = null
+            selectedUserId != null -> selectedUserId = null
+            showNotifications -> showNotifications = false
+            showAccountSwitcher -> showAccountSwitcher = false
+            showSettings -> showSettings = false
+            showEditProfile -> showEditProfile = false
+            showInbox -> showInbox = false
+            selectedPost != null -> selectedPost = null
+            openStories != null -> openStories = null
+            showCreateStory -> showCreateStory = false
+            showCreatePost -> {
+                showCreatePost = false
+                createPostInitialIsReel = false
+            }
+            selectedTab != MainTab.HOME.ordinal -> selectedTab = MainTab.HOME.ordinal
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -219,7 +242,7 @@ fun MainScreen(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.NotificationsNone, contentDescription = LocalAppStrings.current.notifications, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.Bolt, contentDescription = LocalAppStrings.current.notifications, tint = MaterialTheme.colorScheme.primary)
                             Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(7.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
                         }
                     }
