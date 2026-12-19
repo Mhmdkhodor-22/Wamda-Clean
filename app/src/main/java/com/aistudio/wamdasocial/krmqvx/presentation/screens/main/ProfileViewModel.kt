@@ -38,6 +38,14 @@ class ProfileViewModel(
         }
     }
 
+    fun updatePreferences(privateAccount: Boolean? = null, activityStatus: Boolean? = null, notifications: Boolean? = null) {
+        _user.value = _user.value?.copy(
+            isPrivate = privateAccount ?: _user.value?.isPrivate ?: false,
+            activityStatus = activityStatus ?: _user.value?.activityStatus ?: true,
+            appNotifications = notifications ?: _user.value?.appNotifications ?: true
+        )
+    }
+
     suspend fun updateProfile(
         displayName: String,
         username: String,
