@@ -576,6 +576,18 @@ private fun ProfileTab(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(user?.bio.orEmpty(), color = MaterialTheme.colorScheme.onBackground)
                     }
+                    if (!user?.specialty.orEmpty().isBlank()) {
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Text(user?.specialty.orEmpty(), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                    }
+                    if (!user?.website.orEmpty().isBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(user?.website.orEmpty(), color = MaterialTheme.colorScheme.secondary, fontSize = 13.sp)
+                    }
+                    if (!user?.contactNumber.orEmpty().isBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(user?.contactNumber.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
                         onClick = onEditProfile,
