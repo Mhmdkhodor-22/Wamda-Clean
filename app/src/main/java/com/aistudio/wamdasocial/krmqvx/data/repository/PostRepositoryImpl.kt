@@ -205,7 +205,9 @@ class PostRepositoryImpl : PostRepository {
     private suspend fun uploadMedia(bytes: ByteArray, resourceType: String): String? = withContext(Dispatchers.IO) {
         val cloudName = Constants.CLOUDINARY_CLOUD_NAME.trim()
         val uploadPreset = Constants.CLOUDINARY_UPLOAD_PRESET.trim()
-        if (cloudName.isEmpty() || uploadPreset.isEmpty()) return@withContext null
+        if (cloudName.isEmpty() || uploadPreset.isEmpty()) {
+            throw IllegalStateException("إعداد Cloudinary غير مكتمل: تحقق من Cloud Name و Upload Preset")
+        }
 
         val boundary = "WamdaBoundary${System.currentTimeMillis()}"
         val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/$resourceType/upload").openConnection() as HttpURLConnection).apply {
@@ -244,13 +246,19 @@ class PostRepositoryImpl : PostRepository {
             val responseCode = connection.responseCode
             val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
             val response = stream?.bufferedReader()?.use(BufferedReader::readText).orEmpty()
-            if (responseCode !in 200..299) return@withContext null
+            if (responseCode !in 200..299) {
+                val cloudinaryMessage = runCatching {
+                    JSONObject(response).optJSONObject("error")?.optString("message")
+                }.getOrNull().orEmpty().ifBlank { response.take(500) }
+                throw IllegalStateException("Cloudinary HTTP $responseCode: ${cloudinaryMessage.ifBlank { "فشل رفع الملف" }}")
+            }
             val json = JSONObject(response)
             val eagerUrl = json.optJSONArray("eager")
                 ?.optJSONObject(0)
                 ?.optString("secure_url")
                 ?.ifBlank { null }
             eagerUrl ?: json.optString("secure_url").ifBlank { null }
+                ?: throw IllegalStateException("Cloudinary لم يُرجع رابط الملف بعد نجاح الرفع")
         } finally {
             connection.disconnect()
         }
