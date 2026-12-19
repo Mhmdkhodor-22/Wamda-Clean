@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import androidx.core.view.WindowCompat
 import com.aistudio.wamdasocial.krmqvx.presentation.navigation.AppNavigation
 import com.aistudio.wamdasocial.krmqvx.core.theme.WamdaTheme
 import com.aistudio.wamdasocial.krmqvx.core.preferences.WamdaPreferences
@@ -36,6 +37,8 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
+        // Keep edge-to-edge layout enabled; individual Compose screens handle system-bar and IME insets.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val darkTheme = themeMode == "dark" ||
                 (themeMode == "system" && (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
