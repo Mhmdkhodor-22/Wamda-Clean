@@ -59,9 +59,23 @@ fun InboxScreen(
     var showUsers by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
-    val refreshScope = rememberCoroutineScope()
+    var completedRefreshSnapshots by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            delay(6_000)
+            isRefreshing = false
+        }
+    }
 
     DisposableEffect(currentUser.id, refreshKey) {
+        val activeRefreshKey = refreshKey
+        fun completeRefreshSnapshot() {
+            if (isRefreshing && activeRefreshKey == refreshKey) {
+                completedRefreshSnapshots++
+                if (completedRefreshSnapshots >= 3) isRefreshing = false
+            }
+        }
         val usersListener = firestore.collection("users").addSnapshotListener { snapshot, _ ->
             users = snapshot?.documents.orEmpty().mapNotNull { doc ->
                 doc.toObject(User::class.java)?.copy(id = doc.id)
@@ -81,6 +95,7 @@ fun InboxScreen(
                         doc.getString("avatarUrl").orEmpty()
                     )
                 }
+                completeRefreshSnapshot()
             }
         val chatsListener = firestore.collection("chats")
             .whereArrayContains("participants", currentUser.id)
@@ -99,6 +114,7 @@ fun InboxScreen(
                     )
                 }.sortedByDescending { it.lastTimestamp }
                 chats = previews
+                completeRefreshSnapshot()
             }
         onDispose {
             usersListener.remove()
