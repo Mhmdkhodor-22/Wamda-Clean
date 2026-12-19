@@ -58,6 +58,10 @@ class StoryViewModel(
         }
     }
 
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+    }
+
     fun markViewed(story: Story, userId: String) {
         viewModelScope.launch { repository.markViewed(story.id, userId) }
     }
