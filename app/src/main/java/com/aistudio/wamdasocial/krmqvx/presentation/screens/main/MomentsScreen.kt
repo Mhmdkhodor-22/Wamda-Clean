@@ -252,7 +252,7 @@ fun StoryViewerScreen(
 
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 18.dp, vertical = 28.dp).height(58.dp).clickable {
-                android.widget.Toast.makeText(context, "ومضة ⚡", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, if (strings.brandArabic == "ومضة") "ومضة ⚡" else "Wamda ⚡", android.widget.Toast.LENGTH_SHORT).show()
             },
             shape = RoundedCornerShape(29.dp),
             color = Color(0xCC111827),
@@ -462,9 +462,9 @@ fun CreateStoryScreen(
             ) {
                 if (showTextOverlay) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !textAmber, onClick = { textAmber = false }, label = { Text(if (strings.arabic == "Arabic") "White" else "أبيض") })
-                        FilterChip(selected = textAmber, onClick = { textAmber = true }, label = { Text(if (strings.arabic == "Arabic") "Amber" else "كهرماني") })
-                        FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text(if (strings.arabic == "Arabic") "Background" else "خلفية") })
+                        FilterChip(selected = !textAmber, onClick = { textAmber = false }, label = { Text(if (strings.brandArabic != "ومضة") "White" else "أبيض") })
+                        FilterChip(selected = textAmber, onClick = { textAmber = true }, label = { Text(if (strings.brandArabic != "ومضة") "Amber" else "كهرماني") })
+                        FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text(if (strings.brandArabic != "ومضة") "Background" else "خلفية") })
                     }
                     OutlinedTextField(
                         value = textOverlay,
@@ -492,7 +492,7 @@ fun CreateStoryScreen(
                         FilterChip(
                             selected = selectedFilter == filter,
                             onClick = { selectedFilter = filter },
-                            label = { Text(when (filter) { "original" -> if (strings.english == "English") "Original" else "أصلي"; "warm" -> if (strings.english == "English") "Warm" else "دافئ"; "cool" -> if (strings.english == "English") "Cool" else "بارد"; else -> if (strings.english == "English") "Vivid" else "حيوي" }) },
+                            label = { Text(when (filter) { "original" -> if (strings.brandArabic != "ومضة") "Original" else "أصلي"; "warm" -> if (strings.brandArabic != "ومضة") "Warm" else "دافئ"; "cool" -> if (strings.brandArabic != "ومضة") "Cool" else "بارد"; else -> if (strings.brandArabic != "ومضة") "Vivid" else "حيوي" }) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -508,7 +508,7 @@ fun CreateStoryScreen(
                         scope.launch {
                             val edited = mediaCompressor.renderStoryEdits(bytes!!, selectedFilter, textOverlay, selectedSticker, 0.5f + textDragX / context.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f), 0.72f + textDragY / context.resources.displayMetrics.heightPixels.toFloat().coerceAtLeast(1f), 0.5f + stickerDragX / context.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f), 0.48f + stickerDragY / context.resources.displayMetrics.heightPixels.toFloat().coerceAtLeast(1f), if (textAmber) android.graphics.Color.rgb(245, 158, 11) else android.graphics.Color.WHITE, textBackground)
                             if (edited != null) storyViewModel.createStory(user, edited, textOverlay = textOverlay, filter = selectedFilter)
-                            else android.widget.Toast.makeText(context, if (strings.arabic == "Arabic") "Could not process this moment" else "تعذرت معالجة اللحظة", android.widget.Toast.LENGTH_LONG).show()
+                            else android.widget.Toast.makeText(context, if (strings.brandArabic != "ومضة") "Could not process this moment" else if (strings.brandArabic == "ومضة") "تعذرت معالجة اللحظة" else "Could not process this moment", android.widget.Toast.LENGTH_LONG).show()
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
