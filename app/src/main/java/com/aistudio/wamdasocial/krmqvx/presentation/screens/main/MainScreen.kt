@@ -369,7 +369,6 @@ fun MainScreen(
                 onCancel = { showEditProfile = false },
                 onSave = { displayName, username, bio, specialty, website, contact ->
                     profileViewModel.updateProfile(displayName, username, bio, specialty, website, contact)
-                    showEditProfile = false
                 },
                 onAvatarSelected = { bytes -> profileViewModel.updateProfileImage(bytes) }
             )
