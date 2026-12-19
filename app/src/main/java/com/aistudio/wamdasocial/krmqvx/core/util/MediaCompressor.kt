@@ -152,7 +152,13 @@ class MediaCompressor {
         sourceBytes: ByteArray,
         filter: String,
         overlayText: String,
-        sticker: String
+        sticker: String,
+        textX: Float = 0.5f,
+        textY: Float = 0.72f,
+        stickerX: Float = 0.5f,
+        stickerY: Float = 0.48f,
+        textColor: Int = Color.WHITE,
+        textBackground: Boolean = false
     ): ByteArray? = withContext(Dispatchers.Default) {
         try {
             val source = BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size)
@@ -177,18 +183,22 @@ class MediaCompressor {
             canvas.drawBitmap(source, 0f, 0f, imagePaint)
             if (overlayText.isNotBlank()) {
                 val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.WHITE
+                    color = textColor
                     textSize = (source.width * 0.075f).coerceIn(28f, 96f)
                     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                     setShadowLayer(5f, 2f, 2f, Color.BLACK)
                     textAlign = Paint.Align.CENTER
                 }
-                canvas.drawText(
-                    overlayText.take(120),
-                    source.width / 2f,
-                    source.height * 0.72f,
-                    textPaint
-                )
+                if (textBackground) {
+                    val bounds = android.graphics.Rect()
+                    textPaint.getTextBounds(overlayText.take(120), 0, overlayText.take(120).length, bounds)
+                    val left = source.width * textX - bounds.width() / 2f - 24f
+                    val top = source.height * textY + bounds.top - 16f
+                    val right = source.width * textX + bounds.width() / 2f + 24f
+                    val bottom = source.height * textY + bounds.bottom + 16f
+                    canvas.drawRoundRect(left, top, right, bottom, 18f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; alpha = 155 })
+                }
+                canvas.drawText(overlayText.take(120), source.width * textX, source.height * textY, textPaint)
             }
             if (sticker.isNotBlank()) {
                 val stickerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -196,7 +206,7 @@ class MediaCompressor {
                     textAlign = Paint.Align.CENTER
                     setShadowLayer(6f, 2f, 3f, Color.BLACK)
                 }
-                canvas.drawText(sticker, source.width / 2f, source.height * 0.48f, stickerPaint)
+                canvas.drawText(sticker, source.width * stickerX, source.height * stickerY, stickerPaint)
             }
             source.recycle()
             ByteArrayOutputStream().use { stream ->
