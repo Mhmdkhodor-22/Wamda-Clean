@@ -111,7 +111,9 @@ class StoryRepositoryImpl : StoryRepository {
     private suspend fun uploadImage(bytes: ByteArray): String? = withContext(Dispatchers.IO) {
         val cloudName = Constants.CLOUDINARY_CLOUD_NAME.trim()
         val uploadPreset = Constants.CLOUDINARY_UPLOAD_PRESET.trim()
-        if (cloudName.isEmpty() || uploadPreset.isEmpty()) return@withContext null
+        if (cloudName.isEmpty() || uploadPreset.isEmpty()) {
+            throw IllegalStateException("إعداد Cloudinary غير مكتمل: تحقق من Cloud Name و Upload Preset")
+        }
         val boundary = "WamdaStory${System.currentTimeMillis()}"
         val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/image/upload").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -134,7 +136,10 @@ class StoryRepositoryImpl : StoryRepository {
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader()?.use(BufferedReader::readText).orEmpty()
             if (code !in 200..299) {
-                null
+                val cloudinaryMessage = runCatching {
+                    JSONObject(body).optJSONObject("error")?.optString("message")
+                }.getOrNull().orEmpty().ifBlank { body.take(500) }
+                throw IllegalStateException("Cloudinary HTTP $code: ${cloudinaryMessage.ifBlank { "فشل رفع الملف" }}")
             } else {
                 val json = JSONObject(body)
                 json.optJSONArray("eager")
@@ -142,6 +147,7 @@ class StoryRepositoryImpl : StoryRepository {
                     ?.optString("secure_url")
                     ?.ifBlank { null }
                     ?: json.optString("secure_url").ifBlank { null }
+                    ?: throw IllegalStateException("Cloudinary لم يُرجع رابط الملف بعد نجاح الرفع")
             }
         } finally {
             connection.disconnect()
