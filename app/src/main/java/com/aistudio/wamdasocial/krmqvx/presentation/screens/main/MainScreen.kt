@@ -61,6 +61,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -140,6 +141,20 @@ fun MainScreen(
     var selectedUserId by remember { mutableStateOf<String?>(null) }
     var selectedChatUser by remember { mutableStateOf<User?>(null) }
     val context = LocalContext.current
+    DisposableEffect(user?.id) {
+        val uid = user?.id.orEmpty()
+        val userRef = if (uid.isBlank()) null else com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("users").document(uid)
+        userRef?.set(
+            mapOf("isOnline" to true, "lastSeenAt" to System.currentTimeMillis()),
+            com.google.firebase.firestore.SetOptions.merge()
+        )
+        onDispose {
+            userRef?.set(
+                mapOf("isOnline" to false, "lastSeenAt" to System.currentTimeMillis()),
+                com.google.firebase.firestore.SetOptions.merge()
+            )
+        }
+    }
     val storyState by storyViewModel.uiState.collectAsState()
     val showFullScreenRoute =
         showCreatePost ||
