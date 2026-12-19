@@ -62,6 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -282,6 +286,12 @@ fun CreateStoryScreen(
     var cameraBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var cameraOutputUri by remember { mutableStateOf<Uri?>(null) }
     var selectedSticker by remember { mutableStateOf("") }
+    var textDragX by remember { mutableStateOf(0f) }
+    var textDragY by remember { mutableStateOf(0f) }
+    var stickerDragX by remember { mutableStateOf(0f) }
+    var stickerDragY by remember { mutableStateOf(0f) }
+    var textAmber by remember { mutableStateOf(false) }
+    var textBackground by remember { mutableStateOf(false) }
     var bytes by remember { mutableStateOf<ByteArray?>(null) }
     var compressedFile by remember { mutableStateOf<File?>(null) }
     var textOverlay by remember { mutableStateOf("") }
@@ -405,6 +415,37 @@ fun CreateStoryScreen(
                 }
             }
         }
+        if (bytes != null && textOverlay.isNotBlank()) {
+            Text(
+                text = textOverlay,
+                color = if (textAmber) Color(0xFFF59E0B) else Color.White,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Center)
+                    .offset { IntOffset(textDragX.roundToInt(), textDragY.roundToInt()) }
+                    .background(if (textBackground) Color(0x99000000) else Color.Transparent, RoundedCornerShape(12.dp))
+                    .padding(10.dp)
+                    .pointerInput(Unit) {
+                        detectDragGestures { _, amount ->
+                            textDragX += amount.x
+                            textDragY += amount.y
+                        }
+                    }
+            )
+        }
+        if (bytes != null && selectedSticker.isNotBlank()) {
+            Text(
+                text = selectedSticker,
+                fontSize = 42.sp,
+                modifier = Modifier.align(Alignment.Center)
+                    .offset { IntOffset(stickerDragX.roundToInt(), stickerDragY.roundToInt()) }
+                    .pointerInput(Unit) {
+                        detectDragGestures { _, amount ->
+                            stickerDragX += amount.x
+                            stickerDragY += amount.y
+                        }
+                    }
+            )
+        }
         IconButton(onClick = {
             mediaCompressor.delete(compressedFile)
             compressedFile = null
@@ -418,6 +459,11 @@ fun CreateStoryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (showTextOverlay) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !textAmber, onClick = { textAmber = false }, label = { Text(if (strings.arabic == "Arabic") "White" else "أبيض") })
+                        FilterChip(selected = textAmber, onClick = { textAmber = true }, label = { Text(if (strings.arabic == "Arabic") "Amber" else "كهرماني") })
+                        FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text(if (strings.arabic == "Arabic") "Background" else "خلفية") })
+                    }
                     OutlinedTextField(
                         value = textOverlay,
                         onValueChange = { textOverlay = it },
@@ -455,7 +501,7 @@ fun CreateStoryScreen(
                     loading = state.isPublishing,
                     onClick = {
                         scope.launch {
-                            val edited = mediaCompressor.renderStoryEdits(bytes!!, selectedFilter, textOverlay, selectedSticker)
+                            val edited = mediaCompressor.renderStoryEdits(bytes!!, selectedFilter, textOverlay, selectedSticker, 0.5f + textDragX / size.width.coerceAtLeast(1), 0.72f + textDragY / size.height.coerceAtLeast(1), 0.5f + stickerDragX / size.width.coerceAtLeast(1), 0.48f + stickerDragY / size.height.coerceAtLeast(1), if (textAmber) android.graphics.Color.rgb(245, 158, 11) else android.graphics.Color.WHITE, textBackground)
                             if (edited != null) storyViewModel.createStory(user, edited, textOverlay = textOverlay, filter = selectedFilter)
                             else android.widget.Toast.makeText(context, if (strings.english == "English") "Could not process this moment" else "تعذرت معالجة اللحظة", android.widget.Toast.LENGTH_LONG).show()
                         }
