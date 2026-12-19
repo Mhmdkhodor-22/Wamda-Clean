@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -361,9 +363,9 @@ fun CreateStoryScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         if (previewUri != null) {
-            SubcomposeAsyncImage(model = previewUri, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            SubcomposeAsyncImage(model = previewUri, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = storyPreviewFilter(selectedFilter))
         } else if (cameraBitmap != null) {
-            androidx.compose.foundation.Image(cameraBitmap!!.asImageBitmap(), null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            androidx.compose.foundation.Image(cameraBitmap!!.asImageBitmap(), null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = storyPreviewFilter(selectedFilter))
         } else {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(strings.chooseMoment, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 20.sp)
@@ -512,4 +514,23 @@ fun CreateStoryScreen(
             }
         }
     }
+}
+
+private fun storyPreviewFilter(filter: String): ColorFilter? {
+    val values = when (filter) {
+        "warm" -> floatArrayOf(
+            1.08f, 0f, 0f, 0f, 8f, 0f, 1.02f, 0f, 0f, 2f,
+            0f, 0f, 0.90f, 0f, -4f, 0f, 0f, 0f, 1f, 0f
+        )
+        "cool" -> floatArrayOf(
+            0.92f, 0f, 0f, 0f, -2f, 0f, 1.00f, 0f, 0f, 1f,
+            0f, 0f, 1.10f, 0f, 8f, 0f, 0f, 0f, 1f, 0f
+        )
+        "vivid" -> floatArrayOf(
+            1.35f, 0f, 0f, 0f, 0f, 0f, 1.35f, 0f, 0f, 0f,
+            0f, 0f, 1.35f, 0f, 0f, 0f, 0f, 0f, 1f, 0f
+        )
+        else -> return null
+    }
+    return ColorFilter.colorMatrix(ColorMatrix(values))
 }
