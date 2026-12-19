@@ -30,13 +30,15 @@ class PostViewModel(
     private val _uiState = MutableStateFlow(PostUiState())
     val uiState: StateFlow<PostUiState> = _uiState.asStateFlow()
     private var commentsJob: Job? = null
+    private var feedJob: Job? = null
 
     init {
         observeFeed()
     }
 
     fun observeFeed() {
-        viewModelScope.launch {
+        feedJob?.cancel()
+        feedJob = viewModelScope.launch {
             repository.observeFeed().collect { resource ->
                 when (resource) {
                     is Resource.Loading -> _uiState.update { it.copy(isLoading = true) }
@@ -50,6 +52,8 @@ class PostViewModel(
             }
         }
     }
+
+    fun refresh() = observeFeed()
 
     fun createPost(
         caption: String,
