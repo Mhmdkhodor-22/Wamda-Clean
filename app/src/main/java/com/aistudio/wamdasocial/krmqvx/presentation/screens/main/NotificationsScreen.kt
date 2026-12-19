@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.aistudio.wamdasocial.krmqvx.core.components.WamdaPullToRefreshBox
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private data class AppNotification(
     val id: String = "",
@@ -30,9 +33,12 @@ private data class AppNotification(
 fun NotificationsScreen(userId: String, onClose: () -> Unit) {
     val strings = LocalAppStrings.current
     var notifications by remember { mutableStateOf<List<AppNotification>>(emptyList()) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    val refreshScope = rememberCoroutineScope()
 
-    LaunchedEffect(userId) {
-        FirebaseFirestore.getInstance().collection("notifications")
+    DisposableEffect(userId, refreshKey) {
+        val registration = FirebaseFirestore.getInstance().collection("notifications")
             .whereEqualTo("userId", userId)
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, _ ->
@@ -45,6 +51,7 @@ fun NotificationsScreen(userId: String, onClose: () -> Unit) {
                     )
                 }.orEmpty()
             }
+        onDispose { registration.remove() }
     }
 
     Scaffold(
@@ -59,8 +66,20 @@ fun NotificationsScreen(userId: String, onClose: () -> Unit) {
             }
         }
     ) { padding ->
+        WamdaPullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                if (!isRefreshing) refreshScope.launch {
+                    isRefreshing = true
+                    refreshKey++
+                    delay(850)
+                    isRefreshing = false
+                }
+            },
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (notifications.isEmpty()) {
@@ -92,6 +111,7 @@ fun NotificationsScreen(userId: String, onClose: () -> Unit) {
                     }
                 }
             }
+        }
         }
     }
 }
