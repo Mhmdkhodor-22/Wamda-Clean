@@ -83,6 +83,7 @@ fun InboxScreen(
             chats = chats.map { chat ->
                 chat.copy(otherUser = users.firstOrNull { it.id == chat.otherUser.id } ?: chat.otherUser)
             }
+            completeRefreshSnapshot()
         }
         val notesListener = firestore.collection("notes")
             .whereGreaterThan("expiresAt", System.currentTimeMillis())
