@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -220,14 +221,15 @@ fun CreatePostScreen(
                         )
                     }
                 ) {
-                    Text(strings.publish, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    if (state.isPublishing) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text(strings.publish, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
 
             if (state.isPublishing) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
-                    color = RoyalIndigo,
+                    color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
                 Text(
@@ -247,7 +249,7 @@ fun CreatePostScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (!isReel) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     FilterChip(selected = !aspectWide, onClick = { aspectWide = false }, label = { Text("1:1") })
                     Spacer(Modifier.width(8.dp))
                     FilterChip(selected = aspectWide, onClick = { aspectWide = true }, label = { Text("4:5") })
@@ -267,12 +269,12 @@ fun CreatePostScreen(
                                 selectedMediaMime = ""
                             }
                         },
-                        text = { Text("منشور") }
+                        text = { Text(if (strings.arabic == "Arabic") "Post" else "منشور") }
                     )
                     Tab(
                         selected = isReel,
                         onClick = { isReel = true },
-                        text = { Text("ريلز") }
+                        text = { Text(if (strings.arabic == "Arabic") "Reel" else "ريلز") }
                     )
                 }
 
@@ -316,7 +318,7 @@ fun CreatePostScreen(
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(if (isReel) "اختر فيديو للريلز" else "اختر صورة أو التقط لحظة", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (isReel) { if (strings.arabic == "Arabic") "Choose a video for your Reel" else "اختر فيديو للريلز" } else { if (strings.arabic == "Arabic") "Choose a photo or take one" else "اختر صورة أو التقط لحظة" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -346,7 +348,7 @@ fun CreatePostScreen(
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (imageUri == null && cameraBitmap == null) "المعرض" else "تغيير", color = DeepCharcoalSlate)
+                            Text(if (imageUri == null && cameraBitmap == null) strings.gallery else if (strings.arabic == "Arabic") "Change" else "تغيير", color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                     Surface(
@@ -358,8 +360,8 @@ fun CreatePostScreen(
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
-                        color = PearlAlabaster,
-                        border = BorderStroke(1.dp, CoolBorder)
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxSize(),
@@ -386,7 +388,7 @@ fun CreatePostScreen(
                     ) {
                         Icon(Icons.Default.Close, contentDescription = null, tint = MutedCoolGray)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("إزالة الصورة", color = MutedCoolGray)
+                        Text(strings.removeImage, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -446,10 +448,10 @@ fun CreatePostScreen(
                 }
 
                 if (state.errorMessage != null) {
-                    Text(state.errorMessage!!, color = Color(0xFFFF6B6B))
+                    Text(state.errorMessage!!, color = MaterialTheme.colorScheme.error)
                 }
                 if (mediaError != null) {
-                    Text(mediaError!!, color = Color(0xFFFF6B6B))
+                    Text(mediaError!!, color = MaterialTheme.colorScheme.error)
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
