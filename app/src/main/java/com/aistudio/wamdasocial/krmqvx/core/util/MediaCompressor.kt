@@ -214,6 +214,8 @@ class MediaCompressor {
                 output.recycle()
                 stream.toByteArray()
             }
+        } catch (_: OutOfMemoryError) {
+            null
         } catch (_: Exception) {
             null
         }
