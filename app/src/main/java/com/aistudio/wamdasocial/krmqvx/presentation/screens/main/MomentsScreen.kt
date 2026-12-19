@@ -80,9 +80,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaGradientButton
-import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
-import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
-import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import com.aistudio.wamdasocial.krmqvx.core.theme.SunsetCoralAmber
 import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
@@ -103,8 +100,8 @@ fun MomentsStrip(
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         shape = RoundedCornerShape(22.dp),
-        color = PureWhite,
-        border = BorderStroke(1.dp, CoolBorder),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 2.dp
     ) {
         LazyRow(
@@ -123,10 +120,10 @@ fun MomentsStrip(
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, CoolBorder)
                         ) {
-                            Icon(Icons.Default.Add, null, tint = RoyalIndigo, modifier = Modifier.padding(18.dp).fillMaxSize())
+                            Icon(Icons.Default.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(18.dp).fillMaxSize())
                         }
                         Surface(
-                            modifier = Modifier.size(20.dp).border(2.dp, PureWhite, CircleShape),
+                            modifier = Modifier.size(20.dp).border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
                             shape = CircleShape,
                             color = SunsetCoralAmber
                         ) {}
@@ -143,7 +140,7 @@ fun MomentsStrip(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     val ring = if (viewed) {
-                        Brush.horizontalGradient(listOf(CoolBorder, CoolBorder))
+                        Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
                     } else {
                         Brush.horizontalGradient(listOf(RoyalIndigo, SunsetCoralAmber))
                     }
