@@ -8,5 +8,7 @@ data class User(
     val bio: String = "",
     val specialty: String = "",
     val website: String = "",
-    val contactNumber: String = ""
+    val contactNumber: String = "",
+    val isOnline: Boolean = false,
+    val lastSeenAt: Long = 0L
 )
