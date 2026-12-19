@@ -519,7 +519,6 @@ private fun ProfileTab(
         uri?.let { selectedUri ->
             scope.launch {
                 val file = mediaCompressor.compressImage(context, selectedUri)
-                    ?: mediaCompressor.copyRawStream(context, selectedUri)
                 if (file == null) {
                     Toast.makeText(context, strings.profileImageError, Toast.LENGTH_SHORT).show()
                     return@launch
