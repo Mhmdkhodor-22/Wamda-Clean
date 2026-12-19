@@ -602,10 +602,18 @@ private fun ProfileTab(
                     return@launch
                 }
                 avatarCompressedFile = file
-                val bytes = file.readBytes()
-                profileViewModel.updateProfileImage(bytes)
-                mediaCompressor.delete(file)
-                avatarCompressedFile = null
+                try {
+                    profileViewModel.updateProfileImage(file.readBytes())
+                } catch (exception: Exception) {
+                    Toast.makeText(
+                        context,
+                        exception.localizedMessage ?: strings.profileImageError,
+                        Toast.LENGTH_LONG
+                    ).show()
+                } finally {
+                    mediaCompressor.delete(file)
+                    avatarCompressedFile = null
+                }
             }
         }
     }
