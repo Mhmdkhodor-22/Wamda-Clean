@@ -71,11 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaGradientButton
-import com.aistudio.wamdasocial.krmqvx.core.theme.CoolBorder
-import com.aistudio.wamdasocial.krmqvx.core.theme.DeepCharcoalSlate
-import com.aistudio.wamdasocial.krmqvx.core.theme.MutedCoolGray
-import com.aistudio.wamdasocial.krmqvx.core.theme.PearlAlabaster
-import com.aistudio.wamdasocial.krmqvx.core.theme.PureWhite
 import com.aistudio.wamdasocial.krmqvx.core.theme.RoyalIndigo
 import com.aistudio.wamdasocial.krmqvx.core.util.MediaCompressor
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
@@ -234,7 +229,7 @@ fun CreatePostScreen(
                 )
                 Text(
                     "جارِ ضغط ورفع الوسائط...",
-                    color = MutedCoolGray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
@@ -316,7 +311,7 @@ fun CreatePostScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
+                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(if (isReel) { if (strings.arabic == "Arabic") "Choose a video for your Reel" else "اختر فيديو للريلز" } else { if (strings.arabic == "Arabic") "Choose a photo or take one" else "اختر صورة أو التقط لحظة" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -370,7 +365,7 @@ fun CreatePostScreen(
                         ) {
                             Icon(Icons.Default.CameraAlt, contentDescription = null, tint = RoyalIndigo)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("الكاميرا", color = DeepCharcoalSlate)
+                            Text(strings.camera, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }
@@ -432,8 +427,8 @@ fun CreatePostScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = PearlAlabaster,
-                    border = BorderStroke(1.dp, CoolBorder)
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
