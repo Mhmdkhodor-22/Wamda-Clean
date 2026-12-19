@@ -2,6 +2,12 @@ package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.core.content.FileProvider
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.ui.PlayerView
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.DisposableEffect
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -93,6 +100,7 @@ fun CreatePostScreen(
     var caption by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var cameraBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var cameraOutputUri by remember { mutableStateOf<Uri?>(null) }
     var imageBytes by remember { mutableStateOf<ByteArray?>(null) }
     var location by remember { mutableStateOf("") }
     var allowComments by remember { mutableStateOf(true) }
@@ -156,19 +164,20 @@ fun CreatePostScreen(
             }
         }
     }
-    val cameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        bitmap?.let {
-            cameraBitmap = it
-            imageUri = null
+    val cameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val capturedUri = cameraOutputUri
+        if (success && capturedUri != null) {
+            imageUri = capturedUri
+            cameraBitmap = null
             selectedMediaMime = "image/jpeg"
             scope.launch {
-                val file = mediaCompressor.compressBitmap(context, it)
+                val file = mediaCompressor.compressImage(context, capturedUri)
                 if (file != null) {
                     compressedFile = file
                     imageBytes = file.readBytes()
                 } else {
                     mediaError = "تعذر معالجة الصورة المختارة"
-                    cameraBitmap = null
+                    imageUri = null
                 }
             }
         }
@@ -193,7 +202,7 @@ fun CreatePostScreen(
                     Text(strings.cancel, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                Text(strings.post, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(if (isReel) strings.reels else strings.post, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(modifier = Modifier.weight(1f))
                 TextButton(
                     enabled = state.isPublishing.not() && (
@@ -219,7 +228,7 @@ fun CreatePostScreen(
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
                     color = RoyalIndigo,
-                    trackColor = IndigoTrack
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
                 Text(
                     "جارِ ضغط ورفع الوسائط...",
@@ -245,8 +254,8 @@ fun CreatePostScreen(
                 }
                 TabRow(
                     selectedTabIndex = if (isReel) 1 else 0,
-                    containerColor = PureWhite,
-                    contentColor = RoyalIndigo
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary
                 ) {
                     Tab(
                         selected = !isReel,
@@ -268,19 +277,22 @@ fun CreatePostScreen(
                 }
 
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(if (aspectWide) 320.dp else 260.dp),
+                    modifier = Modifier.fillMaxWidth().then(if (isReel) Modifier.aspectRatio(9f / 16f) else Modifier.aspectRatio(if (aspectWide) 4f / 5f else 1f)),
                     shape = RoundedCornerShape(20.dp),
-                    color = PearlAlabaster,
-                    border = BorderStroke(1.dp, CoolBorder)
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     if (imageUri != null) {
                         if (selectedMediaMime.startsWith("video")) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo, modifier = Modifier.size(44.dp))
-                                    Text("فيديو جاهز للنشر", color = DeepCharcoalSlate, fontWeight = FontWeight.Bold)
+                            val player = remember(imageUri) {
+                                ExoPlayer.Builder(context).build().apply {
+                                    setMediaItem(MediaItem.fromUri(imageUri!!))
+                                    prepare()
+                                    playWhenReady = false
                                 }
                             }
+                            DisposableEffect(player) { onDispose { player.release() } }
+                            AndroidView(factory = { PlayerView(it).apply { this.player = player; useController = true } }, modifier = Modifier.fillMaxSize())
                         } else {
                             SubcomposeAsyncImage(
                                 model = imageUri,
@@ -304,7 +316,7 @@ fun CreatePostScreen(
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = RoyalIndigo)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(if (isReel) "اختر فيديو للريلز" else "اختر صورة أو التقط لحظة", color = MutedCoolGray)
+                            Text(if (isReel) "اختر فيديو للريلز" else "اختر صورة أو التقط لحظة", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -324,8 +336,8 @@ fun CreatePostScreen(
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
-                        color = PearlAlabaster,
-                        border = BorderStroke(1.dp, CoolBorder)
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxSize(),
@@ -338,7 +350,12 @@ fun CreatePostScreen(
                         }
                     }
                     Surface(
-                        onClick = { cameraPicker.launch(null) },
+                        onClick = {
+                            val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
+                            val cameraFile = File(cameraDir, "wamda_post_${System.currentTimeMillis()}.jpg")
+                            cameraOutputUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", cameraFile)
+                            cameraOutputUri?.let(cameraPicker::launch)
+                        },
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                         color = PearlAlabaster,
@@ -385,12 +402,12 @@ fun CreatePostScreen(
                     minLines = 4,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = DeepCharcoalSlate,
-                        unfocusedTextColor = DeepCharcoalSlate,
-                        focusedBorderColor = RoyalIndigo,
-                        unfocusedBorderColor = CoolBorder,
-                        focusedLabelColor = RoyalIndigo,
-                        unfocusedLabelColor = MutedCoolGray
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -398,15 +415,15 @@ fun CreatePostScreen(
                     value = location,
                     onValueChange = { location = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("إضافة موقع") },
+                    label = { Text(strings.location) },
                     leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = RoyalIndigo) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = DeepCharcoalSlate,
-                        unfocusedTextColor = DeepCharcoalSlate,
-                        focusedBorderColor = RoyalIndigo,
-                        unfocusedBorderColor = CoolBorder
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
 
@@ -422,7 +439,7 @@ fun CreatePostScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("السماح بالتعليقات", color = DeepCharcoalSlate, fontWeight = FontWeight.SemiBold)
-                            Text(if (allowComments) "التعليقات مفعلة" else "التعليقات متوقفة", color = MutedCoolGray, fontSize = 12.sp)
+                            Text(if (allowComments) strings.commentsEnabled else strings.commentsDisabled, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
                         Switch(checked = allowComments, onCheckedChange = { allowComments = it })
                     }
