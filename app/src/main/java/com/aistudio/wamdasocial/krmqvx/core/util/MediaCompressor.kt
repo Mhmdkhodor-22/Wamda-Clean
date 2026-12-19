@@ -108,6 +108,26 @@ class MediaCompressor {
         }
     }
 
+    suspend fun readBytesLimited(context: Context, uri: Uri, maxBytes: Long): ByteArray? = withContext(Dispatchers.IO) {
+        try {
+            val output = ByteArrayOutputStream()
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > maxBytes) return@withContext null
+                    output.write(buffer, 0, count)
+                }
+            } ?: return@withContext null
+            output.toByteArray()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun copyRawStream(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
         try {
             val file = File(context.cacheDir, "wamda_raw_${System.currentTimeMillis()}")
