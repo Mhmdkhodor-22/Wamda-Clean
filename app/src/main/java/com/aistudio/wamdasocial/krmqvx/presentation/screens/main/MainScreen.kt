@@ -467,7 +467,7 @@ private fun HomeFeed(
     var completedRefreshes by remember { mutableIntStateOf(0) }
     LaunchedEffect(isRefreshing) {
         if (isRefreshing) {
-            delay(6_000)
+            delay(5_000)
             isRefreshing = false
         }
     }
@@ -522,10 +522,17 @@ private fun HomeFeed(
 @Composable
 private fun PlaceholderTab(title: String, subtitle: String) {
     Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        GlassCard(modifier = Modifier.fillMaxWidth(), radius = 20.dp) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
             Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, color = DeepCharcoalSlate, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(subtitle, color = MutedCoolGray, modifier = Modifier.padding(top = 8.dp))
+                Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                if (subtitle.isNotBlank()) {
+                    Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                }
             }
         }
     }
