@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Comment
@@ -67,6 +68,8 @@ fun ExploreScreen(
                 (it.displayName.contains(query, true) || it.username.contains(query.trimStart('@'), true))
         }
     }
+    BackHandler(enabled = selectedPost != null) { selectedPost = null }
+
     val orderedPosts = remember(posts) {
         posts.filter { it.imageUrl.isNotBlank() || it.videoUrl.isNotBlank() }
             .sortedByDescending { it.createdAt }
@@ -149,6 +152,11 @@ fun ExploreScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
+                        if (post.imageUrl.isBlank() && post.videoUrl.isNotBlank()) {
+                            Box(Modifier.align(Alignment.Center).size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = strings.reels, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp))
+                            }
+                        }
                         if (post.isReel || post.videoUrl.isNotBlank()) {
                             Surface(
                                 modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(25.dp),
