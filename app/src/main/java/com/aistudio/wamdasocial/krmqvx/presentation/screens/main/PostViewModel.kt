@@ -36,24 +36,35 @@ class PostViewModel(
         observeFeed()
     }
 
-    fun observeFeed() {
+    fun observeFeed(onFirstResult: (() -> Unit)? = null) {
         feedJob?.cancel()
         feedJob = viewModelScope.launch {
+            var refreshCompleted = false
             repository.observeFeed().collect { resource ->
                 when (resource) {
                     is Resource.Loading -> _uiState.update { it.copy(isLoading = true) }
-                    is Resource.Success -> _uiState.update {
-                        it.copy(posts = resource.data, isLoading = false, errorMessage = null)
+                    is Resource.Success -> {
+                        _uiState.update {
+                            it.copy(posts = resource.data, isLoading = false, errorMessage = null)
+                        }
+                        if (!refreshCompleted) {
+                            refreshCompleted = true
+                            onFirstResult?.invoke()
+                        }
                     }
-                    is Resource.Error -> _uiState.update {
-                        it.copy(isLoading = false, errorMessage = resource.message)
+                    is Resource.Error -> {
+                        _uiState.update { it.copy(isLoading = false, errorMessage = resource.message) }
+                        if (!refreshCompleted) {
+                            refreshCompleted = true
+                            onFirstResult?.invoke()
+                        }
                     }
                 }
             }
         }
     }
 
-    fun refresh() = observeFeed()
+    fun refresh(onComplete: (() -> Unit)? = null) = observeFeed(onComplete)
 
     fun createPost(
         caption: String,
