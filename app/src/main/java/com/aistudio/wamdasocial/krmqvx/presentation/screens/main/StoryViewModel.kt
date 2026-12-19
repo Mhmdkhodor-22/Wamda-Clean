@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 data class StoryUiState(
     val stories: List<Story> = emptyList(),
@@ -26,9 +27,15 @@ class StoryViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(StoryUiState())
     val uiState: StateFlow<StoryUiState> = _uiState.asStateFlow()
+    private var storiesJob: Job? = null
 
     init {
-        viewModelScope.launch {
+        refresh()
+    }
+
+    fun refresh() {
+        storiesJob?.cancel()
+        storiesJob = viewModelScope.launch {
             repository.observeStories().collect { resource ->
                 when (resource) {
                     is Resource.Loading -> _uiState.update { it.copy(isLoading = true) }
