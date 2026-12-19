@@ -5,6 +5,13 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+val cloudinaryCloudName = providers.gradleProperty("CLOUDINARY_CLOUD_NAME")
+    .orElse(providers.environmentVariable("CLOUDINARY_CLOUD_NAME"))
+    .getOrElse("")
+val cloudinaryUploadPreset = providers.gradleProperty("CLOUDINARY_UPLOAD_PRESET")
+    .orElse(providers.environmentVariable("CLOUDINARY_UPLOAD_PRESET"))
+    .getOrElse("")
+
 android {
     namespace = "com.aistudio.wamdasocial.krmqvx"
     compileSdk = 35
@@ -15,6 +22,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"$cloudinaryCloudName\"")
+        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"$cloudinaryUploadPreset\"")
     }
 
     signingConfigs {
