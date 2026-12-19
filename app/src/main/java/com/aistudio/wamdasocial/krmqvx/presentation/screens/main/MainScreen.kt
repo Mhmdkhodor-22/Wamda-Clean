@@ -122,7 +122,8 @@ fun MainScreen(
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val postState by postViewModel.uiState.collectAsState()
-    val user = authState.currentUser
+    val profileUser by profileViewModel.user.collectAsState()
+    val user = profileUser ?: authState.currentUser
     var selectedTab by remember { mutableIntStateOf(MainTab.HOME.ordinal) }
     var showCreatePost by remember { mutableStateOf(false) }
     var createPostInitialIsReel by remember { mutableStateOf(false) }
@@ -131,6 +132,7 @@ fun MainScreen(
     var initialStoryIndex by remember { mutableIntStateOf(0) }
     var showCreateStory by remember { mutableStateOf(false) }
     var showInbox by remember { mutableStateOf(false) }
+    var showCreateNote by remember { mutableStateOf(false) }
     var showEditProfile by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showAccountSwitcher by remember { mutableStateOf(false) }
@@ -144,6 +146,7 @@ fun MainScreen(
             showCreateStory ||
             openStories != null ||
             showInbox ||
+            showCreateNote ||
             showEditProfile ||
             showSettings ||
             showAccountSwitcher ||
@@ -161,6 +164,7 @@ fun MainScreen(
             showAccountSwitcher -> showAccountSwitcher = false
             showSettings -> showSettings = false
             showEditProfile -> showEditProfile = false
+            showCreateNote -> showCreateNote = false
             showInbox -> showInbox = false
             selectedPost != null -> selectedPost = null
             openStories != null -> openStories = null
@@ -352,8 +356,12 @@ fun MainScreen(
             InboxScreen(
                 currentUser = user,
                 onClose = { showInbox = false },
-                onOpenChat = { chatUser -> selectedChatUser = chatUser }
+                onOpenChat = { chatUser -> selectedChatUser = chatUser },
+                onCreateNote = { showCreateNote = true }
             )
+        }
+        if (showCreateNote && user != null) {
+            CreateNoteScreen(currentUser = user, onClose = { showCreateNote = false })
         }
         if (showEditProfile && user != null) {
             EditProfileScreen(
