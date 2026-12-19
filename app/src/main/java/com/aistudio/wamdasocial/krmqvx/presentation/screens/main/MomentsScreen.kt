@@ -384,7 +384,7 @@ fun CreateStoryScreen(
                             val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
                             val cameraFile = File(cameraDir, "wamda_moment_${System.currentTimeMillis()}.jpg")
                             cameraOutputUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", cameraFile)
-                            camera.launch(cameraOutputUri)
+                            cameraOutputUri?.let(camera::launch)
                         },
                         modifier = Modifier.weight(1f).height(150.dp),
                         shape = RoundedCornerShape(24.dp),
