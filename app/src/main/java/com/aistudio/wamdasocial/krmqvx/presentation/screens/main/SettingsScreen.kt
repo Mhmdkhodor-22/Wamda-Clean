@@ -174,8 +174,7 @@ fun SettingsScreen(
 
             SettingsSectionTitle(strings.aboutSignOut)
             SettingsSurface {
-                Text(if (isArabic) "ومضة" else "Wamda", modifier = Modifier.weight(1f))
-                Text("v1.0", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (isArabic) "ومضة • v1.0" else "Wamda • v1.0", modifier = Modifier.weight(1f))
             }
             SettingsSurface(onClick = { showSignOut = true }) {
                 Icon(Icons.Default.ExitToApp, contentDescription = null, tint = MaterialTheme.colorScheme.error)
