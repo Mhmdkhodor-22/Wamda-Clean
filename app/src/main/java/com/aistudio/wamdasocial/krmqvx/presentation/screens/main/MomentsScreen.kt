@@ -1,7 +1,9 @@
 package com.aistudio.wamdasocial.krmqvx.presentation.screens.main
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -111,7 +113,7 @@ fun MomentsStrip(
                         Surface(
                             modifier = Modifier.size(58.dp),
                             shape = RoundedCornerShape(18.dp),
-                            color = PearlAlabaster,
+                            color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, CoolBorder)
                         ) {
                             Icon(Icons.Default.Add, null, tint = RoyalIndigo, modifier = Modifier.padding(18.dp).fillMaxSize())
@@ -278,6 +280,8 @@ fun CreateStoryScreen(
     val strings = com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings.current
     var previewUri by remember { mutableStateOf<Uri?>(null) }
     var cameraBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var cameraOutputUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedSticker by remember { mutableStateOf("") }
     var bytes by remember { mutableStateOf<ByteArray?>(null) }
     var compressedFile by remember { mutableStateOf<File?>(null) }
     var textOverlay by remember { mutableStateOf("") }
@@ -306,18 +310,20 @@ fun CreateStoryScreen(
             }
         }
     }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        bitmap?.let {
-            previewUri = null
-            cameraBitmap = it
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val capturedUri = cameraOutputUri
+        if (success && capturedUri != null) {
+            previewUri = capturedUri
+            cameraBitmap = null
             scope.launch {
-                val file = mediaCompressor.compressBitmap(context, it)
+                val file = mediaCompressor.compressImage(context, capturedUri)
                 if (file != null) {
                     compressedFile = file
                     bytes = file.readBytes()
+                    cameraBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes!!.size)
                 } else {
                     bytes = null
-                    cameraBitmap = null
+                    previewUri = null
                 }
             }
         }
@@ -374,7 +380,12 @@ fun CreateStoryScreen(
                         }
                     }
                     Surface(
-                        onClick = { camera.launch(null) },
+                        onClick = {
+                            val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
+                            val cameraFile = File(cameraDir, "wamda_moment_${System.currentTimeMillis()}.jpg")
+                            cameraOutputUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", cameraFile)
+                            camera.launch(cameraOutputUri)
+                        },
                         modifier = Modifier.weight(1f).height(150.dp),
                         shape = RoundedCornerShape(24.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer
@@ -419,7 +430,7 @@ fun CreateStoryScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     listOf("Aa", "🔥", "✨", "❤️").forEach { item ->
                         Surface(
-                            onClick = { if (item == "Aa") showTextOverlay = true else selectedEmoji = item },
+                            onClick = { if (item == "Aa") showTextOverlay = !showTextOverlay else { selectedEmoji = if (selectedEmoji == item) "" else item; selectedSticker = selectedEmoji } },
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -433,7 +444,7 @@ fun CreateStoryScreen(
                         FilterChip(
                             selected = selectedFilter == filter,
                             onClick = { selectedFilter = filter },
-                            label = { Text(filter) },
+                            label = { Text(when (filter) { "original" -> if (strings.english == "English") "Original" else "أصلي"; "warm" -> if (strings.english == "English") "Warm" else "دافئ"; "cool" -> if (strings.english == "English") "Cool" else "بارد"; else -> if (strings.english == "English") "Vivid" else "حيوي" }) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -443,8 +454,11 @@ fun CreateStoryScreen(
                     enabled = !state.isPublishing,
                     loading = state.isPublishing,
                     onClick = {
-                        val overlay = listOf(textOverlay, selectedEmoji).filter { it.isNotBlank() }.joinToString(" ")
-                        storyViewModel.createStory(user, bytes!!, textOverlay = overlay, filter = selectedFilter)
+                        scope.launch {
+                            val edited = mediaCompressor.renderStoryEdits(bytes!!, selectedFilter, textOverlay, selectedSticker)
+                            if (edited != null) storyViewModel.createStory(user, edited, textOverlay = textOverlay, filter = selectedFilter)
+                            else android.widget.Toast.makeText(context, if (strings.english == "English") "Could not process this moment" else "تعذرت معالجة اللحظة", android.widget.Toast.LENGTH_LONG).show()
+                        }
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
