@@ -179,6 +179,7 @@ fun StoryViewerScreen(
         }
     }
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     var index by remember(initialIndex) { mutableIntStateOf(initialIndex) }
     var paused by remember { mutableStateOf(false) }
     val story = stories.getOrNull(index) ?: return
