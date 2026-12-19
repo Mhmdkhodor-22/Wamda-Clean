@@ -65,7 +65,7 @@ fun InboxScreen(
 
     LaunchedEffect(isRefreshing) {
         if (isRefreshing) {
-            delay(6_000)
+            delay(5_000)
             isRefreshing = false
         }
     }
