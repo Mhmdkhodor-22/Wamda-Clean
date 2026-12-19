@@ -144,6 +144,11 @@ class AuthRepositoryImpl : AuthRepository {
                         document.get()
                             .addOnSuccessListener { snapshot ->
                                 val fireUser = snapshot.toObject(User::class.java)
+                                if (snapshot.getBoolean("isDeactivated") == true) {
+                                    auth.signOut()
+                                    trySend(null)
+                                    return@addOnSuccessListener
+                                }
                                 val fullName = fireUser?.displayName
                                     ?.ifBlank { null }
                                     ?: snapshot.getString("fullName")
@@ -171,7 +176,11 @@ class AuthRepositoryImpl : AuthRepository {
                                     contactNumber = fireUser?.contactNumber?.ifBlank { null }
                                         ?: snapshot.getString("phone").orEmpty(),
                                     isOnline = fireUser?.isOnline ?: false,
-                                    lastSeenAt = fireUser?.lastSeenAt ?: 0L
+                                    lastSeenAt = fireUser?.lastSeenAt ?: 0L,
+                                    isPrivate = snapshot.getBoolean("isPrivate") ?: false,
+                                    activityStatus = snapshot.getBoolean("activityStatus") ?: true,
+                                    appNotifications = snapshot.getBoolean("appNotifications") ?: true,
+                                    isDeactivated = snapshot.getBoolean("isDeactivated") ?: false
                                 )
 
                                 if (!snapshot.exists()) {
@@ -322,7 +331,11 @@ class AuthRepositoryImpl : AuthRepository {
         val firestore = getFirestore()
             ?: throw IllegalStateException("Firebase Firestore غير جاهز")
         val snapshot = firestore.collection("users").document(uid).get().await()
-        return snapshot.toObject(User::class.java) ?: User(id = uid)
+        if (snapshot.getBoolean("isDeactivated") == true) {
+            getFirebaseAuth()?.signOut()
+            throw IllegalStateException("هذا الحساب معطل مؤقتاً")
+        }
+        return snapshot.toObject(User::class.java)?.copy(id = uid) ?: User(id = uid)
     }
 
     private fun getFirebaseAuth(): FirebaseAuth? = try {
