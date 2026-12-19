@@ -87,6 +87,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.SubcomposeAsyncImage
 import com.aistudio.wamdasocial.krmqvx.core.components.GlassCard
 import com.aistudio.wamdasocial.krmqvx.core.components.WamdaGradientButton
+import com.aistudio.wamdasocial.krmqvx.core.components.WamdaPullToRefreshBox
 import com.aistudio.wamdasocial.krmqvx.core.theme.AmberGold
 import com.aistudio.wamdasocial.krmqvx.core.theme.MutedSlate
 import com.aistudio.wamdasocial.krmqvx.core.theme.Obsidian
@@ -104,6 +105,7 @@ import com.aistudio.wamdasocial.krmqvx.domain.model.Post
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import com.aistudio.wamdasocial.krmqvx.presentation.screens.auth.AuthViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -277,6 +279,7 @@ fun MainScreen(
                         posts = postState.posts,
                         isLoading = postState.isLoading,
                         postViewModel = postViewModel,
+                        storyViewModel = storyViewModel,
                         currentUserId = user?.id.orEmpty(),
                         stories = storyState.stories,
                         onAddStory = { showCreateStory = true },
@@ -307,6 +310,7 @@ fun MainScreen(
                     MainTab.PROFILE.ordinal -> ProfileTab(
                         authViewModel = authViewModel,
                         profileViewModel = profileViewModel,
+                        postViewModel = postViewModel,
                         onLogout = onLogout,
                         onInbox = { showInbox = true },
                         onEditProfile = { showEditProfile = true },
@@ -451,6 +455,7 @@ private fun HomeFeed(
     posts: List<Post>,
     isLoading: Boolean,
     postViewModel: PostViewModel,
+    storyViewModel: StoryViewModel,
     currentUserId: String,
     stories: List<com.aistudio.wamdasocial.krmqvx.domain.model.Story>,
     onAddStory: () -> Unit,
@@ -458,6 +463,21 @@ private fun HomeFeed(
     onComments: (Post) -> Unit,
     onOpenProfile: (String) -> Unit
 ) {
+    var isRefreshing by remember { mutableStateOf(false) }
+    val refreshScope = rememberCoroutineScope()
+    WamdaPullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            if (!isRefreshing) refreshScope.launch {
+                isRefreshing = true
+                postViewModel.refresh()
+                storyViewModel.refresh()
+                delay(850)
+                isRefreshing = false
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -487,6 +507,7 @@ private fun HomeFeed(
         }
         item { Spacer(modifier = Modifier.height(96.dp)) }
     }
+    }
 }
 
 @Composable
@@ -506,6 +527,7 @@ private fun PlaceholderTab(title: String, subtitle: String) {
 private fun ProfileTab(
     authViewModel: AuthViewModel,
     profileViewModel: ProfileViewModel,
+    postViewModel: PostViewModel,
     onLogout: () -> Unit,
     onInbox: () -> Unit,
     onEditProfile: () -> Unit,
@@ -524,8 +546,10 @@ private fun ProfileTab(
     var selectedTab by remember { mutableIntStateOf(0) }
     var followers by remember { mutableIntStateOf(0) }
     var following by remember { mutableIntStateOf(0) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var refreshVersion by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(user?.id) {
+    LaunchedEffect(user?.id, refreshVersion) {
         val uid = user?.id.orEmpty()
         if (uid.isNotBlank()) {
             val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
@@ -554,6 +578,20 @@ private fun ProfileTab(
     }
     val userPosts = posts.filter { it.authorId == user?.id }
 
+    WamdaPullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            if (!isRefreshing) scope.launch {
+                isRefreshing = true
+                refreshVersion++
+                profileViewModel.refresh()
+                postViewModel.refresh()
+                delay(850)
+                isRefreshing = false
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
         androidx.compose.foundation.lazy.LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -663,7 +701,7 @@ private fun ProfileTab(
             }
         }
     }
-
+    }
 }
 
 @Composable
