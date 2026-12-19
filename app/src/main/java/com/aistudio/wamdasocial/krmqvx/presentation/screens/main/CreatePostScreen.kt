@@ -135,7 +135,7 @@ fun CreatePostScreen(
                 if (selectedMediaMime.startsWith("video")) {
                     val validation = mediaCompressor.validateReel(context, it)
                     if (!validation.isValid) {
-                        mediaError = validation.errorMessage
+                        mediaError = if (strings.brandArabic == "ومضة") validation.errorMessage else "Reels must be 60 seconds or less and under 30 MB."
                         imageUri = null
                         selectedMediaMime = ""
                         return@launch
