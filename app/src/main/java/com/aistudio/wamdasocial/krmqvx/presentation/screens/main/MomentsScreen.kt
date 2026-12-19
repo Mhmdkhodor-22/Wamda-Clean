@@ -507,7 +507,7 @@ fun CreateStoryScreen(
                         scope.launch {
                             val edited = mediaCompressor.renderStoryEdits(bytes!!, selectedFilter, textOverlay, selectedSticker, 0.5f + textDragX / context.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f), 0.72f + textDragY / context.resources.displayMetrics.heightPixels.toFloat().coerceAtLeast(1f), 0.5f + stickerDragX / context.resources.displayMetrics.widthPixels.toFloat().coerceAtLeast(1f), 0.48f + stickerDragY / context.resources.displayMetrics.heightPixels.toFloat().coerceAtLeast(1f), if (textAmber) android.graphics.Color.rgb(245, 158, 11) else android.graphics.Color.WHITE, textBackground)
                             if (edited != null) storyViewModel.createStory(user, edited, textOverlay = textOverlay, filter = selectedFilter)
-                            else android.widget.Toast.makeText(context, if (strings.english == "English") "Could not process this moment" else "تعذرت معالجة اللحظة", android.widget.Toast.LENGTH_LONG).show()
+                            else android.widget.Toast.makeText(context, if (strings.arabic == "Arabic") "Could not process this moment" else "تعذرت معالجة اللحظة", android.widget.Toast.LENGTH_LONG).show()
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
