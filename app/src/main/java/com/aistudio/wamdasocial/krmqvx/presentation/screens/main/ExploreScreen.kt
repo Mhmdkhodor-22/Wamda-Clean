@@ -14,6 +14,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Comment
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import androidx.media3.common.util.UnstableApi
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +49,7 @@ fun ExploreScreen(
     val strings = LocalAppStrings.current
     var query by remember { mutableStateOf("") }
     var users by remember { mutableStateOf<List<User>>(emptyList()) }
+    var selectedPost by remember { mutableStateOf<Post?>(null) }
 
     DisposableEffect(Unit) {
         val registration = FirebaseFirestore.getInstance().collection("users")
@@ -63,8 +72,9 @@ fun ExploreScreen(
             .sortedByDescending { it.createdAt }
     }
 
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        modifier = Modifier.fillMaxSize()
     ) {
         OutlinedTextField(
             value = query,
@@ -131,7 +141,7 @@ fun ExploreScreen(
                         modifier = Modifier.fillMaxWidth().aspectRatio(0.82f)
                             .clip(RoundedCornerShape(5.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable { onComments(post) }
+                            .clickable { selectedPost = post }
                     ) {
                         SubcomposeAsyncImage(
                             model = post.imageUrl.ifBlank { post.videoUrl },
@@ -160,6 +170,60 @@ fun ExploreScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+    selectedPost?.let { post ->
+        ExplorePostDetail(post = post, onClose = { selectedPost = null }, onComments = {
+            selectedPost = null
+            onComments(post)
+        })
+    }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun ExplorePostDetail(post: Post, onClose: () -> Unit, onComments: () -> Unit) {
+    val context = LocalContext.current
+    val player = remember(post.postId) {
+        if (post.videoUrl.isBlank()) null else ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(post.videoUrl))
+            prepare()
+            playWhenReady = true
+        }
+    }
+    DisposableEffect(player) { onDispose { player?.release() } }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().height(58.dp).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = LocalAppStrings.current.close) }
+                Column(Modifier.weight(1f)) {
+                    Text(post.authorName.ifBlank { "@${post.authorUsername}" }, fontWeight = FontWeight.Bold)
+                    if (post.location.isNotBlank()) Text(post.location, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = onComments) { Icon(Icons.Default.Comment, contentDescription = LocalAppStrings.current.comments) }
+            }
+            if (player != null) {
+                AndroidView(
+                    factory = { PlayerView(it).apply { this.player = player; useController = true } },
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                )
+            } else {
+                SubcomposeAsyncImage(
+                    model = post.imageUrl,
+                    contentDescription = post.caption,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text(post.caption, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(6.dp))
+                Text("${post.likesCount} ${LocalAppStrings.current.like}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
