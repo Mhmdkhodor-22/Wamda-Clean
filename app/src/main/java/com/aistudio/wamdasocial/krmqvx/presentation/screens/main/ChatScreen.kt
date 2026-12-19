@@ -59,6 +59,7 @@ import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.FieldValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -102,7 +103,8 @@ fun ChatScreen(
                 "participantNames" to mapOf(
                     currentUser.id to currentUser.displayName,
                     otherUser.id to otherUser.displayName
-                )
+                ),
+                "unreadCounts" to mapOf(currentUser.id to 0L)
             ),
             SetOptions.merge()
         )
@@ -140,7 +142,11 @@ fun ChatScreen(
             mapOf(
                 "lastMessage" to text,
                 "lastTimestamp" to now,
-                "participants" to listOf(currentUser.id, otherUser.id)
+                "participants" to listOf(currentUser.id, otherUser.id),
+                "unreadCounts" to mapOf(
+                    currentUser.id to 0L,
+                    otherUser.id to FieldValue.increment(1L)
+                )
             ),
             SetOptions.merge()
         )
