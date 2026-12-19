@@ -69,7 +69,8 @@ class StoryRepositoryImpl : StoryRepository {
                 createdAt = createdAt,
                 expiresAt = createdAt + 24 * 60 * 60 * 1000L
             )
-            document.set(mapOf(
+            val momentReference = db.collection("moments").document(document.id)
+            val storyData = mapOf(
                 "userId" to created.userId,
                 "username" to created.username,
                 "userAvatarUrl" to created.userAvatarUrl,
@@ -77,18 +78,16 @@ class StoryRepositoryImpl : StoryRepository {
                 "createdAt" to created.createdAt,
                 "expiresAt" to created.expiresAt,
                 "viewersList" to emptyList<String>()
-            )).await()
-            db.collection("moments").document(document.id).set(mapOf(
-                "userId" to created.userId,
-                "username" to created.username,
-                "userAvatarUrl" to created.userAvatarUrl,
-                "mediaUrl" to created.mediaUrl,
+            )
+            val momentData = storyData + mapOf(
                 "caption" to created.caption,
                 "textOverlay" to created.textOverlay,
-                "filter" to created.filter,
-                "createdAt" to created.createdAt,
-                "expiresAt" to created.expiresAt
-            )).await()
+                "filter" to created.filter
+            )
+            db.runBatch { batch ->
+                batch.set(document, storyData)
+                batch.set(momentReference, momentData)
+            }.await()
             Resource.Success(created)
         } catch (error: Exception) {
             Resource.Error(error.message ?: "تعذر نشر اللحظة")
@@ -102,7 +101,7 @@ class StoryRepositoryImpl : StoryRepository {
                 .update("viewersList", com.google.firebase.firestore.FieldValue.arrayUnion(userId))
                 .await()
             db.collection("moments").document(storyId)
-                .update("viewersList", com.google.firebase.firestore.FieldValue.arrayUnion(userId))
+                .update("viewersList", com.google.firebase.firestore.FieldValue.arrayUnion(userId)).await()
             Resource.Success(Unit)
         } catch (error: Exception) {
             Resource.Error(error.message ?: "تعذر تحديث اللحظة")
