@@ -55,13 +55,26 @@ fun ExploreScreen(
     var users by remember { mutableStateOf<List<User>>(emptyList()) }
     var selectedPost by remember { mutableStateOf<Post?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
-    val refreshScope = rememberCoroutineScope()
+    var refreshKey by remember { mutableIntStateOf(0) }
+    var completedRefreshes by remember { mutableIntStateOf(0) }
 
-    DisposableEffect(Unit) {
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            delay(6_000)
+            isRefreshing = false
+        }
+    }
+
+    DisposableEffect(refreshKey) {
+        val activeRefreshKey = refreshKey
         val registration = FirebaseFirestore.getInstance().collection("users")
             .addSnapshotListener { snapshot, _ ->
                 users = snapshot?.documents.orEmpty().mapNotNull { doc ->
                     doc.toObject(User::class.java)?.copy(id = doc.id)
+                }
+                if (isRefreshing && activeRefreshKey == refreshKey) {
+                    completedRefreshes++
+                    if (completedRefreshes >= 2) isRefreshing = false
                 }
             }
         onDispose { registration.remove() }
@@ -83,11 +96,14 @@ fun ExploreScreen(
     WamdaPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
-            if (!isRefreshing) refreshScope.launch {
+            if (!isRefreshing) {
                 isRefreshing = true
-                postViewModel.refresh()
-                delay(850)
-                isRefreshing = false
+                completedRefreshes = 0
+                refreshKey++
+                postViewModel.refresh {
+                    completedRefreshes++
+                    if (completedRefreshes >= 2) isRefreshing = false
+                }
             }
         },
         modifier = Modifier.fillMaxSize()
