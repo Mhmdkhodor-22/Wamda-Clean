@@ -368,7 +368,9 @@ service cloud.firestore {
         existing().createdAt == incoming().createdAt &&
         (
           (existing().authorId == request.auth.uid &&
-           incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'caption', 'location', 'allowComments', 'updatedAt'])) ||
+           incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'caption', 'location', 'allowComments', 'updatedAt']) &&
+           isOptionalString(incoming(), 'location', 120) &&
+           isOptionalBool(incoming(), 'allowComments')) ||
           (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount','updatedAt']) &&
            incoming().likesCount is int && incoming().likesCount >= 0 &&
            (incoming().likesCount == existing().likesCount + 1 ||
