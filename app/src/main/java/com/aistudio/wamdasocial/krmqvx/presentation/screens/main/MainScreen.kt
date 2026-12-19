@@ -141,11 +141,14 @@ fun MainScreen(
     var selectedUserId by remember { mutableStateOf<String?>(null) }
     var selectedChatUser by remember { mutableStateOf<User?>(null) }
     val context = LocalContext.current
-    DisposableEffect(user?.id) {
+    DisposableEffect(user?.id, user?.activityStatus) {
         val uid = user?.id.orEmpty()
         val userRef = if (uid.isBlank()) null else com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("users").document(uid)
         userRef?.set(
-            mapOf("isOnline" to true, "lastSeenAt" to System.currentTimeMillis()),
+            mapOf(
+                "isOnline" to (user?.activityStatus != false),
+                "lastSeenAt" to System.currentTimeMillis()
+            ),
             com.google.firebase.firestore.SetOptions.merge()
         )
         onDispose {
