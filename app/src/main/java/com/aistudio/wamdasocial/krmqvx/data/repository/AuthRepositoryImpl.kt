@@ -209,13 +209,13 @@ class AuthRepositoryImpl : AuthRepository {
             val imageUrl = uploadAvatar(imageBytes)
                 ?: return Resource.Error("تعذر رفع صورة الحساب")
 
-            firestore.collection("users").document(uid)
-                .update("profileImageUrl", imageUrl).await()
             firebaseAuth.currentUser?.updateProfile(
                 UserProfileChangeRequest.Builder()
                     .setPhotoUri(Uri.parse(imageUrl))
                     .build()
             )?.await()
+            firestore.collection("users").document(uid)
+                .set(mapOf("id" to uid, "profileImageUrl" to imageUrl), com.google.firebase.firestore.SetOptions.merge()).await()
 
             fetchUser(uid).copy(profileImageUrl = imageUrl).let { Resource.Success(it) }
         } catch (error: Exception) {
@@ -238,18 +238,34 @@ class AuthRepositoryImpl : AuthRepository {
                 ?: return Resource.Error("خدمة الملف الشخصي غير متاحة")
             val uid = firebaseAuth.currentUser?.uid
                 ?: return Resource.Error("يرجى تسجيل الدخول مرة أخرى")
-            val cleanUsername = username.trim().removePrefix("@")
+            val cleanUsername = username.trim().removePrefix("@").lowercase()
+            if (cleanUsername.isBlank() || !cleanUsername.matches(Regex("^[a-z0-9._]{3,24}$"))) {
+                return Resource.Error("اسم المستخدم يجب أن يكون 3-24 حرفاً ويحتوي أحرفاً أو أرقاماً أو . أو _ فقط")
+            }
+            val conflicts = firestore.collection("users")
+                .whereEqualTo("username", cleanUsername)
+                .limit(2)
+                .get()
+                .await()
+            if (conflicts.documents.any { it.id != uid }) {
+                return Resource.Error("اسم المستخدم مستخدم بالفعل")
+            }
             val updates = mapOf(
+                "id" to uid,
                 "displayName" to displayName.trim(),
                 "username" to cleanUsername,
                 "bio" to bio.trim(),
                 "specialty" to specialty.trim(),
                 "title" to specialty.trim(),
                 "website" to website.trim(),
+                "phone" to contactNumber.trim(),
                 "contactNumber" to contactNumber.trim()
             )
-            firestore.collection("users").document(uid).update(updates).await()
-            Resource.Success(fetchUser(uid))
+            firestore.collection("users").document(uid).set(updates, com.google.firebase.firestore.SetOptions.merge()).await()
+            firebaseAuth.currentUser?.updateProfile(
+                UserProfileChangeRequest.Builder().setDisplayName(displayName.trim()).build()
+            )?.await()
+            Resource.Success(fetchUser(uid).copy(specialty = specialty.trim(), website = website.trim(), contactNumber = contactNumber.trim()))
         } catch (error: Exception) {
             Resource.Error(error.message ?: "تعذر حفظ الملف الشخصي")
         }
