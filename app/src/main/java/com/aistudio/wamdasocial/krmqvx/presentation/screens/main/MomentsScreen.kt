@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -272,10 +273,11 @@ fun CreateStoryScreen(
     onClose: () -> Unit
 ) {
     val view = LocalView.current
+    val lightStatusBar = MaterialTheme.colorScheme.background.luminance() > 0.5f
     SideEffect {
         val activity = view.context as? android.app.Activity
         activity?.window?.let { window ->
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = lightStatusBar
         }
     }
     val context = LocalContext.current
@@ -451,7 +453,7 @@ fun CreateStoryScreen(
             compressedFile = null
             onClose()
         }, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-            Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.onPrimary)
+            Icon(Icons.Default.Close, null, tint = if (previewUri != null) Color.White else MaterialTheme.colorScheme.onBackground)
         }
         if (bytes != null) {
             Column(
