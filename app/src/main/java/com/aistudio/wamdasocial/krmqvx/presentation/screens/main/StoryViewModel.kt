@@ -33,14 +33,27 @@ class StoryViewModel(
         refresh()
     }
 
-    fun refresh() {
+    fun refresh(onComplete: (() -> Unit)? = null) {
         storiesJob?.cancel()
         storiesJob = viewModelScope.launch {
+            var refreshCompleted = false
             repository.observeStories().collect { resource ->
                 when (resource) {
                     is Resource.Loading -> _uiState.update { it.copy(isLoading = true) }
-                    is Resource.Success -> _uiState.update { it.copy(stories = resource.data, isLoading = false) }
-                    is Resource.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = resource.message) }
+                    is Resource.Success -> {
+                        _uiState.update { it.copy(stories = resource.data, isLoading = false, errorMessage = null) }
+                        if (!refreshCompleted) {
+                            refreshCompleted = true
+                            onComplete?.invoke()
+                        }
+                    }
+                    is Resource.Error -> {
+                        _uiState.update { it.copy(isLoading = false, errorMessage = resource.message) }
+                        if (!refreshCompleted) {
+                            refreshCompleted = true
+                            onComplete?.invoke()
+                        }
+                    }
                 }
             }
         }
