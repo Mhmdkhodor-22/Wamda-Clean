@@ -30,6 +30,9 @@ import com.aistudio.wamdasocial.krmqvx.core.localization.LocalAppStrings
 import com.aistudio.wamdasocial.krmqvx.domain.model.User
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.aistudio.wamdasocial.krmqvx.core.components.WamdaPullToRefreshBox
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private data class ChatPreview(
     val chatId: String = "",
@@ -54,8 +57,11 @@ fun InboxScreen(
     var notes by remember { mutableStateOf<List<NotePreview>>(emptyList()) }
     var search by remember { mutableStateOf("") }
     var showUsers by remember { mutableStateOf(false) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    val refreshScope = rememberCoroutineScope()
 
-    DisposableEffect(currentUser.id) {
+    DisposableEffect(currentUser.id, refreshKey) {
         val usersListener = firestore.collection("users").addSnapshotListener { snapshot, _ ->
             users = snapshot?.documents.orEmpty().mapNotNull { doc ->
                 doc.toObject(User::class.java)?.copy(id = doc.id)
@@ -136,7 +142,19 @@ fun InboxScreen(
             }
         }
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        WamdaPullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                if (!isRefreshing) refreshScope.launch {
+                    isRefreshing = true
+                    refreshKey++
+                    delay(850)
+                    isRefreshing = false
+                }
+            },
+            modifier = Modifier.padding(padding).fillMaxSize()
+        ) {
+        Column(Modifier.fillMaxSize()) {
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
@@ -216,6 +234,7 @@ fun InboxScreen(
                     }
                 }
             }
+        }
         }
     }
 }
