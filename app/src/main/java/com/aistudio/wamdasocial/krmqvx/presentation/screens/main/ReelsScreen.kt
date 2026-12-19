@@ -124,7 +124,7 @@ fun ReelsScreen(
                         }
                     }
                     val strings = LocalAppStrings.current
-                    Text(if (strings.brandArabic == "ومضة") "لا توجد ريلز بعد" else "No Reels yet", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(if (strings.arabic == "العربية") "لا توجد ريلز بعد" else "No Reels yet", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Surface(
                         onClick = onCreateReel,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -140,7 +140,7 @@ fun ReelsScreen(
                             Icon(Icons.Default.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                             Spacer(modifier = Modifier.width(8.dp))
                             val strings = LocalAppStrings.current
-                            Text(if (strings.brandArabic == "ومضة") "انشر أول ريلز لك ⚡" else "Share your first Reel ⚡", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                            Text(if (strings.arabic == "العربية") "انشر أول ريلز لك ⚡" else "Share your first Reel ⚡", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -257,7 +257,7 @@ private fun ReelPage(
                 Text("\u200E@${post.authorUsername.ifBlank { "wamda" }}", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
             Text(
-                post.caption.ifBlank { if (strings.brandArabic == "ومضة") "لحظة ومضة جديدة ⚡" else "A new Wamda moment ⚡" },
+                post.caption.ifBlank { if (strings.arabic == "العربية") "لحظة ومضة جديدة ⚡" else "A new Wamda moment ⚡" },
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontSize = 14.sp,
                 maxLines = 3,
@@ -278,7 +278,7 @@ private fun ReelPage(
             )
             ReelAction(Icons.Default.Comment, "${post.commentsCount}", MaterialTheme.colorScheme.onPrimary, onComments)
             ReelAction(Icons.Default.Share, strings.share, MaterialTheme.colorScheme.onPrimary) {
-                Toast.makeText(context, if (strings.brandArabic == "ومضة") "مشاركة اللحظة قريبًا" else "Moment sharing coming soon", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, if (strings.arabic == "العربية") "مشاركة اللحظة قريبًا" else "Moment sharing coming soon", Toast.LENGTH_SHORT).show()
             }
         }
     }
