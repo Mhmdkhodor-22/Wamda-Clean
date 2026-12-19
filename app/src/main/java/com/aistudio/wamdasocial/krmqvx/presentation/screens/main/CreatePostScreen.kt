@@ -135,14 +135,14 @@ fun CreatePostScreen(
                 if (selectedMediaMime.startsWith("video")) {
                     val validation = mediaCompressor.validateReel(context, it)
                     if (!validation.isValid) {
-                        mediaError = if (strings.brandArabic == "ومضة") validation.errorMessage else "Reels must be 60 seconds or less and under 30 MB."
+                        mediaError = if (strings.arabic == "العربية") validation.errorMessage else "Reels must be 60 seconds or less and under 30 MB."
                         imageUri = null
                         selectedMediaMime = ""
                         return@launch
                     }
                     imageBytes = mediaCompressor.readBytesLimited(context, it, 30L * 1024 * 1024)
                     if (imageBytes == null) {
-                        mediaError = if (strings.brandArabic != "ومضة") "Video exceeds the 30 MB limit or cannot be read" else "حجم الفيديو يتجاوز 30 ميغابايت أو تعذرت قراءته"
+                        mediaError = if (strings.arabic == "Arabic") "Video exceeds the 30 MB limit or cannot be read" else "حجم الفيديو يتجاوز 30 ميغابايت أو تعذرت قراءته"
                         imageUri = null
                         selectedMediaMime = ""
                     }
@@ -153,7 +153,7 @@ fun CreatePostScreen(
                         compressedFile = file
                         imageBytes = file.readBytes()
                     } else {
-                        mediaError = if (strings.brandArabic == "ومضة") "تعذر معالجة الصورة المختارة" else "Could not process the selected image"
+                        mediaError = if (strings.arabic == "العربية") "تعذر معالجة الصورة المختارة" else "Could not process the selected image"
                         imageUri = null
                     }
                 }
@@ -172,7 +172,7 @@ fun CreatePostScreen(
                     compressedFile = file
                     imageBytes = file.readBytes()
                 } else {
-                    mediaError = if (strings.brandArabic == "ومضة") "تعذر معالجة الصورة المختارة" else "Could not process the selected image"
+                    mediaError = if (strings.arabic == "العربية") "تعذر معالجة الصورة المختارة" else "Could not process the selected image"
                     imageUri = null
                 }
             }
@@ -228,7 +228,7 @@ fun CreatePostScreen(
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
                 Text(
-                    if (strings.brandArabic == "ومضة") "جارِ ضغط ورفع الوسائط..." else "Compressing and uploading media...",
+                    if (strings.arabic == "العربية") "جارِ ضغط ورفع الوسائط..." else "Compressing and uploading media...",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
@@ -264,12 +264,12 @@ fun CreatePostScreen(
                                 selectedMediaMime = ""
                             }
                         },
-                        text = { Text(if (strings.brandArabic != "ومضة") "Post" else "منشور") }
+                        text = { Text(if (strings.arabic == "Arabic") "Post" else "منشور") }
                     )
                     Tab(
                         selected = isReel,
                         onClick = { isReel = true },
-                        text = { Text(if (strings.brandArabic != "ومضة") "Reel" else "ريلز") }
+                        text = { Text(if (strings.arabic == "Arabic") "Reel" else "ريلز") }
                     )
                 }
 
@@ -293,7 +293,7 @@ fun CreatePostScreen(
                         } else {
                             SubcomposeAsyncImage(
                                 model = imageUri,
-                                contentDescription = if (strings.brandArabic == "ومضة") "معاينة الصورة" else "Image preview",
+                                contentDescription = if (strings.arabic == "العربية") "معاينة الصورة" else "Image preview",
                                 modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
                                 contentScale = ContentScale.Crop
                             )
@@ -301,7 +301,7 @@ fun CreatePostScreen(
                     } else if (cameraBitmap != null) {
                         androidx.compose.foundation.Image(
                             bitmap = cameraBitmap!!.asImageBitmap(),
-                            contentDescription = if (strings.brandArabic == "ومضة") "معاينة الصورة" else "Image preview",
+                            contentDescription = if (strings.arabic == "العربية") "معاينة الصورة" else "Image preview",
                             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
                             contentScale = ContentScale.Crop
                         )
@@ -313,7 +313,7 @@ fun CreatePostScreen(
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(if (isReel) { if (strings.brandArabic != "ومضة") "Choose a video for your Reel" else "اختر فيديو للريلز" } else { if (strings.brandArabic != "ومضة") "Choose a photo or take one" else "اختر صورة أو التقط لحظة" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (isReel) { if (strings.arabic == "Arabic") "Choose a video for your Reel" else "اختر فيديو للريلز" } else { if (strings.arabic == "Arabic") "Choose a photo or take one" else "اختر صورة أو التقط لحظة" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -343,7 +343,7 @@ fun CreatePostScreen(
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (imageUri == null && cameraBitmap == null) strings.gallery else if (strings.brandArabic != "ومضة") "Change" else "تغيير", color = MaterialTheme.colorScheme.onSurface)
+                            Text(if (imageUri == null && cameraBitmap == null) strings.gallery else if (strings.arabic == "Arabic") "Change" else "تغيير", color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                     Surface(
