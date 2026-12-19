@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.WindowCompat
 
 private val WamdaDarkColors = darkColorScheme(
     primary = Color(0xFF6366F1),
@@ -61,9 +61,9 @@ fun WamdaTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            WindowInsetsControllerCompat(window, view).apply {
-                isAppearanceLightStatusBars = if (fullScreenMedia) false else !darkTheme
-                isAppearanceLightNavigationBars = if (fullScreenMedia) false else !darkTheme
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme && !fullScreenMedia
+                isAppearanceLightNavigationBars = !darkTheme && !fullScreenMedia
             }
         }
     }
