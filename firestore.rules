@@ -338,59 +338,70 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
     }
 
+    // --- Posts written by PostRepositoryImpl ---
     match /posts/{postId} {
       allow get, list: if isSignedIn();
 
-      allow create: if isSignedIn() && isValidId(postId) &&
+      allow create: if isSignedIn() &&
+        isValidId(postId) &&
+        incoming().postId == postId &&
         incoming().authorId == request.auth.uid &&
         incoming().keys().hasAll([
-          'authorId','authorName','authorUsername','caption','mediaUrl','mediaType',
-          'visibility','likesCount','commentsCount','createdAt','updatedAt'
+          'postId', 'authorId', 'authorName', 'authorUsername', 'authorAvatarUrl',
+          'caption', 'imageUrl', 'likesCount', 'commentsCount', 'likedBy',
+          'createdAt', 'location', 'allowComments', 'isReel', 'videoUrl'
         ]) &&
         incoming().keys().hasOnly([
-          'authorId','authorName','authorUsername','authorAvatarUrl','caption','mediaUrl',
-          'mediaType','visibility','location','allowComments','likesCount','commentsCount',
-          'createdAt','updatedAt'
+          'postId', 'authorId', 'authorName', 'authorUsername', 'authorAvatarUrl',
+          'caption', 'imageUrl', 'likesCount', 'commentsCount', 'likedBy',
+          'createdAt', 'location', 'allowComments', 'isReel', 'videoUrl'
         ]) &&
         incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 60 &&
         incoming().authorUsername is string && incoming().authorUsername.size() >= 2 && incoming().authorUsername.size() <= 30 &&
+        incoming().authorAvatarUrl is string &&
         incoming().caption is string && incoming().caption.size() <= 2000 &&
-        incoming().mediaUrl is string && incoming().mediaUrl.matches('^https://.{1,995}$') &&
-        incoming().mediaType in ['IMAGE','VIDEO'] &&
-        incoming().visibility in ['public','private'] &&
-        isOptionalString(incoming(), 'location', 120) &&
-        isOptionalBool(incoming(), 'allowComments') &&
-        incoming().likesCount == 0 && incoming().commentsCount == 0 &&
-        isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt);
+        incoming().imageUrl is string && incoming().imageUrl.size() <= 1500 &&
+        incoming().videoUrl is string && incoming().videoUrl.size() <= 1500 &&
+        incoming().location is string && incoming().location.size() <= 120 &&
+        incoming().allowComments is bool &&
+        incoming().isReel is bool &&
+        incoming().likesCount is int && incoming().likesCount == 0 &&
+        incoming().commentsCount is int && incoming().commentsCount == 0 &&
+        incoming().likedBy is list && incoming().likedBy.size() == 0 &&
+        incoming().createdAt is int;
 
-      allow update: if isSignedIn() && isValidId(postId) &&
-        existing().authorId == incoming().authorId &&
-        existing().createdAt == incoming().createdAt &&
+      allow update: if isSignedIn() &&
+        isValidId(postId) &&
         (
-          (existing().authorId == request.auth.uid &&
-           incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'caption', 'location', 'allowComments', 'updatedAt']) &&
-           isOptionalString(incoming(), 'location', 120) &&
-           isOptionalBool(incoming(), 'allowComments')) ||
-          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount','updatedAt']) &&
-           incoming().likesCount is int && incoming().likesCount >= 0 &&
-           (incoming().likesCount == existing().likesCount + 1 ||
-            incoming().likesCount == existing().likesCount - 1)) ||
-          (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount','lastCommentId','updatedAt']) &&
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likedBy', 'likesCount']) &&
+           incoming().likedBy is list &&
+           incoming().likesCount is int &&
+           incoming().likesCount == incoming().likedBy.size() &&
+           (
+             (request.auth.uid in incoming().likedBy && !(request.auth.uid in existing().likedBy)) ||
+             (!(request.auth.uid in incoming().likedBy) && request.auth.uid in existing().likedBy)
+           )) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount']) &&
+           incoming().commentsCount is int &&
            incoming().commentsCount == existing().commentsCount + 1)
         );
 
-      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+      allow delete: if isSignedIn() && existing().authorId == request.auth.uid;
 
       match /comments/{commentId} {
         allow get, list: if isSignedIn();
-        allow create: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
-          incoming().keys().hasAll(['postId','authorId','authorName','authorUsername','text','createdAt']) &&
-          incoming().keys().hasOnly(['postId','authorId','authorName','authorUsername','authorAvatarUrl','text','createdAt']) &&
-          incoming().postId == postId && incoming().authorId == request.auth.uid &&
+        allow create: if isSignedIn() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          get(/databases/$(database)/documents/posts/$(postId)).data.allowComments != false &&
+          incoming().keys().hasAll(['authorId', 'authorName', 'authorUsername', 'authorAvatarUrl', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['authorId', 'authorName', 'authorUsername', 'authorAvatarUrl', 'text', 'createdAt']) &&
+          incoming().authorId == request.auth.uid &&
           incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 60 &&
           incoming().authorUsername is string && incoming().authorUsername.size() >= 2 && incoming().authorUsername.size() <= 30 &&
+          incoming().authorAvatarUrl is string &&
           incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 400 &&
-          isValidTimestamp(incoming().createdAt);
+          incoming().createdAt is int;
         allow update: if false;
         allow delete: if isSignedIn() && existing().authorId == request.auth.uid;
       }
@@ -467,25 +478,62 @@ service cloud.firestore {
       }
     }
 
+    // --- Stories and moments written together by StoryRepositoryImpl ---
     match /stories/{storyId} {
       allow get, list: if isSignedIn();
 
       allow create: if isSignedIn() &&
         isValidId(storyId) &&
-        incoming().authorId == request.auth.uid &&
-        incoming().keys().hasAll(['authorId', 'authorName', 'authorUsername', 'caption', 'visibility', 'createdAt']) &&
-        incoming().keys().hasOnly([
-          'authorId', 'authorName', 'authorUsername', 'authorAvatarUrl', 'caption',
-          'mediaUrl', 'accentHex', 'expiresAt', 'visibility', 'createdAt'
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'username', 'userAvatarUrl', 'mediaUrl', 'createdAt', 'expiresAt', 'viewersList']) &&
+        incoming().keys().hasOnly(['userId', 'username', 'userAvatarUrl', 'mediaUrl', 'createdAt', 'expiresAt', 'viewersList']) &&
+        incoming().username is string && incoming().username.size() >= 2 && incoming().username.size() <= 30 &&
+        incoming().userAvatarUrl is string &&
+        incoming().mediaUrl is string && incoming().mediaUrl.matches('^https://.{1,1495}$') &&
+        incoming().createdAt is int && incoming().expiresAt is int &&
+        incoming().expiresAt > incoming().createdAt &&
+        incoming().viewersList is list && incoming().viewersList.size() == 0;
+
+      allow update: if isSignedIn() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['viewersList']) &&
+        incoming().viewersList is list &&
+        request.auth.uid in incoming().viewersList &&
+        incoming().viewersList.size() <= existing().viewersList.size() + 1;
+
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /moments/{momentId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+        isValidId(momentId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'username', 'userAvatarUrl', 'mediaUrl', 'createdAt',
+          'expiresAt', 'viewersList', 'caption', 'textOverlay', 'filter'
         ]) &&
-        isValidStory(incoming());
+        incoming().keys().hasOnly([
+          'userId', 'username', 'userAvatarUrl', 'mediaUrl', 'createdAt',
+          'expiresAt', 'viewersList', 'caption', 'textOverlay', 'filter'
+        ]) &&
+        incoming().username is string && incoming().username.size() >= 2 && incoming().username.size() <= 30 &&
+        incoming().userAvatarUrl is string &&
+        incoming().mediaUrl is string && incoming().mediaUrl.matches('^https://.{1,1495}$') &&
+        incoming().createdAt is int && incoming().expiresAt is int &&
+        incoming().expiresAt > incoming().createdAt &&
+        incoming().viewersList is list && incoming().viewersList.size() == 0 &&
+        incoming().caption is string && incoming().caption.size() <= 200 &&
+        incoming().textOverlay is string && incoming().textOverlay.size() <= 200 &&
+        incoming().filter in ['original', 'warm', 'cool', 'vivid'];
 
-      allow update: if isSignedIn() && isValidId(storyId) &&
-        existing().authorId == request.auth.uid &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['visibility']) &&
-        incoming().visibility in ['public','private'];
+      allow update: if isSignedIn() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['viewersList']) &&
+        incoming().viewersList is list &&
+        request.auth.uid in incoming().viewersList &&
+        incoming().viewersList.size() <= existing().viewersList.size() + 1;
 
-      allow delete: if isSignedIn() && isValidId(storyId) && existing().authorId == request.auth.uid;
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
     }
 
     match /chats/{chatId} {
