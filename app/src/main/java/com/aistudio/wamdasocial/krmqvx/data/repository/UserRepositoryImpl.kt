@@ -50,7 +50,11 @@ class UserRepositoryImpl(
             "phone" to user.contactNumber.trim(),
             "contactNumber" to user.contactNumber.trim(),
             "isOnline" to user.isOnline,
-            "lastSeenAt" to user.lastSeenAt
+            "lastSeenAt" to user.lastSeenAt,
+            "isPrivate" to user.isPrivate,
+            "activityStatus" to user.activityStatus,
+            "appNotifications" to user.appNotifications,
+            "isDeactivated" to user.isDeactivated
         )
         firestore.collection("users").document(user.id).set(values, SetOptions.merge()).await()
         Resource.Success(user.copy(username = cleanUsername))
