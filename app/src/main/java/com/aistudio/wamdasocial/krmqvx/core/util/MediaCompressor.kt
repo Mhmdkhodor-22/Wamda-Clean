@@ -75,14 +75,15 @@ class MediaCompressor {
     suspend fun copyUriToCacheFile(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
         var target: File? = null
         try {
-            target = File.createTempFile("wamda_uri_", ".tmp", context.cacheDir)
+            val file = File.createTempFile("wamda_uri_", ".tmp", context.cacheDir)
+            target = file
             val input = context.contentResolver.openInputStream(uri)
                 ?: throw IllegalStateException("تعذر فتح الملف المحدد: $uri")
             input.use { source ->
-                FileOutputStream(target).use { destination -> source.copyTo(destination) }
+                FileOutputStream(file).use { destination -> source.copyTo(destination) }
             }
-            if (target.length() <= 0L) throw IllegalStateException("الملف المحدد فارغ أو تعذرت قراءته")
-            target
+            if (file.length() <= 0L) throw IllegalStateException("الملف المحدد فارغ أو تعذرت قراءته")
+            file
         } catch (_: Exception) {
             target?.delete()
             null
