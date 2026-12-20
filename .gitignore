@@ -4,3 +4,14 @@ local.properties
 *.iml
 .idea/
 .DS_Store
+
+# Local and signing credentials
+local.properties
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*
