@@ -210,7 +210,7 @@ class PostRepositoryImpl : PostRepository {
         }
 
         val boundary = "WamdaBoundary${System.currentTimeMillis()}"
-        val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/$resourceType/upload").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/auto/upload").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doInput = true
             doOutput = true
