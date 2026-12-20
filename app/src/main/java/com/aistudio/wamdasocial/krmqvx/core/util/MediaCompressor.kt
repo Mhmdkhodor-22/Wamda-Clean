@@ -26,7 +26,7 @@ class MediaCompressor {
     data class ReelValidation(val isValid: Boolean, val errorMessage: String? = null)
 
     suspend fun compressImage(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
-        val originalFile = copyUriToCacheFile(context, uri) ?: return@withContext null
+        val originalFile = copyUriToCacheFile(context, uri)
         var decoded: Bitmap? = null
         var oriented: Bitmap? = null
         var compressedFile: File? = null
@@ -72,21 +72,23 @@ class MediaCompressor {
         }
     }
 
-    suspend fun copyUriToCacheFile(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
-        var target: File? = null
+    /**
+     * Copies both content:// and file:// Uris to an owned cache file.
+     * The caller owns the returned file and must delete it in finally.
+     */
+    suspend fun copyUriToCacheFile(context: Context, uri: Uri): File = withContext(Dispatchers.IO) {
+        val file = File.createTempFile("wamda_uri_", ".tmp", context.cacheDir)
         try {
-            val file = File.createTempFile("wamda_uri_", ".tmp", context.cacheDir)
-            target = file
             val input = context.contentResolver.openInputStream(uri)
-                ?: throw IllegalStateException("تعذر فتح الملف المحدد: $uri")
+                ?: throw IllegalStateException("تعذر فتح الملف المحدد")
             input.use { source ->
                 FileOutputStream(file).use { destination -> source.copyTo(destination) }
             }
             if (file.length() <= 0L) throw IllegalStateException("الملف المحدد فارغ أو تعذرت قراءته")
             file
-        } catch (_: Exception) {
-            target?.delete()
-            null
+        } catch (error: Exception) {
+            file.delete()
+            throw IllegalStateException("تعذرت قراءة الوسائط المحددة: ${error.localizedMessage ?: error.message ?: "خطأ غير معروف"}", error)
         }
     }
 
@@ -134,7 +136,7 @@ class MediaCompressor {
         }
     }
 
-    suspend fun copyRawStream(context: Context, uri: Uri): File? =
+    suspend fun copyRawStream(context: Context, uri: Uri): File =
         copyUriToCacheFile(context, uri)
 
     suspend fun validateReel(context: Context, uri: Uri): ReelValidation = withContext(Dispatchers.IO) {
