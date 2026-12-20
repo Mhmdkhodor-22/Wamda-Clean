@@ -28,6 +28,10 @@ android {
 
 
     buildTypes {
+        // Use the Android Gradle Plugin's generated default debug keystore.
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
