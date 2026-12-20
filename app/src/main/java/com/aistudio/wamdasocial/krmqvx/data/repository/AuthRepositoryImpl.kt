@@ -294,7 +294,7 @@ class AuthRepositoryImpl : AuthRepository {
             throw IllegalStateException("إعداد Cloudinary غير مكتمل: تحقق من Cloud Name و Upload Preset")
         }
         val boundary = "WamdaAvatar${System.currentTimeMillis()}"
-        val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/image/upload").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("https://api.cloudinary.com/v1_1/$cloudName/auto/upload").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 20_000
